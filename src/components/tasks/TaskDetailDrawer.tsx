@@ -1,0 +1,380 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { motion, AnimatePresence } from "framer-motion";
+import {
+  X,
+  Check,
+  Pencil,
+  Trash2,
+  Copy,
+  Clock,
+  Tag,
+  Calendar,
+  Flag,
+  FileText,
+} from "lucide-react";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { BrutalButton } from "@/components/brutalist";
+import { cn } from "@/lib/utils";
+import {
+  PRIORITIES,
+  tagColor,
+  type Priority,
+  type Task,
+} from "@/lib/types";
+
+interface TaskDetailDrawerProps {
+  task: Task | null;
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  onUpdate: (id: string, input: Partial<Task>) => Promise<void>;
+  onToggle: (task: Task) => void;
+  onDelete: (task: Task) => void;
+  onDuplicate: (task: Task) => void;
+  onTagClick?: (tag: string) => void;
+}
+
+function formatFullDate(iso: string | null): string {
+  if (!iso) return "No due date";
+  const d = new Date(iso);
+  if (isNaN(d.getTime())) return "No due date";
+  return d.toLocaleDateString(undefined, {
+    weekday: "short",
+    month: "long",
+    day: "numeric",
+    year: "numeric",
+  });
+}
+
+function formatCreated(iso: string): string {
+  const d = new Date(iso);
+  if (isNaN(d.getTime())) return "";
+  return d.toLocaleDateString(undefined, {
+    month: "short",
+    day: "2-digit",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+}
+
+export function TaskDetailDrawer({
+  task,
+  open,
+  onOpenChange,
+  onUpdate,
+  onToggle,
+  onDelete,
+  onDuplicate,
+  onTagClick,
+}: TaskDetailDrawerProps) {
+  const [editTitle, setEditTitle] = useState(false);
+  const [titleDraft, setTitleDraft] = useState("");
+  const [editDesc, setEditDesc] = useState(false);
+  const [descDraft, setDescDraft] = useState("");
+
+  // Sync drafts when the displayed task changes.
+  useEffect(() => {
+    if (!task) return;
+    /* eslint-disable react-hooks/set-state-in-effect */
+    setTitleDraft(task.title);
+    setDescDraft(task.description ?? "");
+    setEditTitle(false);
+    setEditDesc(false);
+    /* eslint-enable react-hooks/set-state-in-effect */
+  }, [task?.id]);
+
+  const saveTitle = async () => {
+    if (!task) return;
+    const t = titleDraft.trim();
+    if (!t) {
+      setTitleDraft(task.title);
+      setEditTitle(false);
+      return;
+    }
+    await onUpdate(task.id, { title: t });
+    setEditTitle(false);
+  };
+
+  const saveDesc = async () => {
+    if (!task) return;
+    await onUpdate(task.id, {
+      description: descDraft.trim() || null,
+    });
+    setEditDesc(false);
+  };
+
+  return (
+    <AnimatePresence>
+      {open && task && (
+        <>
+          {/* Overlay */}
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.15 }}
+            className="fixed inset-0 z-[70] bg-black/60 backdrop-blur-sm"
+            onClick={() => onOpenChange(false)}
+          />
+
+          {/* Drawer */}
+          <motion.aside
+            initial={{ x: "100%" }}
+            animate={{ x: 0 }}
+            exit={{ x: "100%" }}
+            transition={{ duration: 0.22, ease: [0.2, 0.6, 0.2, 1] }}
+            className="brutal-card fixed right-0 top-0 z-[71] flex h-screen w-full max-w-md flex-col overflow-y-auto rounded-none border-l-2 border-border"
+            role="dialog"
+            aria-label="Task details"
+          >
+            {/* Header */}
+            <div className="sticky top-0 z-10 flex items-center justify-between border-b-2 border-border bg-[var(--yellow)] px-5 py-4">
+              <span className="font-display text-sm uppercase tracking-[0.2em] text-black">
+                Task Details
+              </span>
+              <button
+                type="button"
+                onClick={() => onOpenChange(false)}
+                aria-label="Close drawer"
+                className="brutal-btn flex size-8 items-center justify-center !px-0 shadow-brutal-xs"
+              >
+                <X className="size-4" />
+              </button>
+            </div>
+
+            <div className="flex flex-col gap-5 p-5">
+              {/* Title (inline editable) */}
+              <section>
+                <div className="mb-1.5 flex items-center gap-1.5">
+                  <FileText className="size-3.5 text-muted-foreground" />
+                  <span className="font-display text-[10px] uppercase tracking-[0.2em] text-muted-foreground">
+                    Title
+                  </span>
+                </div>
+                {editTitle ? (
+                  <div className="flex gap-2">
+                    <input
+                      type="text"
+                      value={titleDraft}
+                      onChange={(e) => setTitleDraft(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter") saveTitle();
+                        if (e.key === "Escape") {
+                          setTitleDraft(task.title);
+                          setEditTitle(false);
+                        }
+                      }}
+                      autoFocus
+                      className="brutal-input h-10 flex-1 px-3 text-sm font-bold"
+                    />
+                    <BrutalButton size="sm" variant="primary" onClick={saveTitle}>
+                      <Check className="size-3.5" />
+                    </BrutalButton>
+                  </div>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => setEditTitle(true)}
+                    className={cn(
+                      "font-display text-xl uppercase leading-tight tracking-tight text-left hover:underline decoration-2 underline-offset-2",
+                      task.done && "text-muted-foreground line-through"
+                    )}
+                  >
+                    {task.title}
+                  </button>
+                )}
+              </section>
+
+              {/* Status toggle */}
+              <section className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => onToggle(task)}
+                  aria-pressed={task.done}
+                  className={cn(
+                    "brutal-btn flex items-center gap-2 px-3 py-2 text-xs shadow-brutal-xs",
+                    task.done ? "brutal-btn-primary" : ""
+                  )}
+                >
+                  <Check className="size-3.5" strokeWidth={3} />
+                  {task.done ? "Completed" : "Mark Done"}
+                </button>
+              </section>
+
+              {/* Priority */}
+              <section>
+                <div className="mb-1.5 flex items-center gap-1.5">
+                  <Flag className="size-3.5 text-muted-foreground" />
+                  <span className="font-display text-[10px] uppercase tracking-[0.2em] text-muted-foreground">
+                    Priority
+                  </span>
+                </div>
+                <Select
+                  value={task.priority}
+                  onValueChange={async (v) =>
+                    onUpdate(task.id, { priority: v as Priority })
+                  }
+                >
+                  <SelectTrigger className="brutal-input h-10 w-full px-3 text-sm font-bold uppercase tracking-wider shadow-brutal-xs">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent className="rounded-none border-2 border-border shadow-brutal-lg">
+                    {PRIORITIES.map((p) => (
+                      <SelectItem
+                        key={p}
+                        value={p}
+                        className="rounded-none uppercase tracking-wider"
+                      >
+                        {p}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </section>
+
+              {/* Due date */}
+              <section>
+                <div className="mb-1.5 flex items-center gap-1.5">
+                  <Calendar className="size-3.5 text-muted-foreground" />
+                  <span className="font-display text-[10px] uppercase tracking-[0.2em] text-muted-foreground">
+                    Due Date
+                  </span>
+                </div>
+                <input
+                  type="date"
+                  value={
+                    task.dueDate
+                      ? new Date(task.dueDate).toISOString().slice(0, 10)
+                      : ""
+                  }
+                  onChange={async (e) =>
+                    onUpdate(task.id, {
+                      dueDate: e.target.value
+                        ? new Date(e.target.value).toISOString()
+                        : null,
+                    })
+                  }
+                  className="brutal-input h-10 w-full px-3 text-sm shadow-brutal-xs"
+                />
+                <p className="mt-1 text-[11px] font-bold uppercase tracking-widest text-muted-foreground">
+                  {formatFullDate(task.dueDate)}
+                </p>
+              </section>
+
+              {/* Tags */}
+              {task.tags.length > 0 && (
+                <section>
+                  <div className="mb-1.5 flex items-center gap-1.5">
+                    <Tag className="size-3.5 text-muted-foreground" />
+                    <span className="font-display text-[10px] uppercase tracking-[0.2em] text-muted-foreground">
+                      Tags
+                    </span>
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    {task.tags.map((tag) => {
+                      const c = tagColor(tag);
+                      return (
+                        <button
+                          key={tag}
+                          type="button"
+                          onClick={() => onTagClick?.(tag)}
+                          className={cn("brutal-tag", c.bg, c.text)}
+                        >
+                          #{tag}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </section>
+              )}
+
+              {/* Description (inline editable) */}
+              <section>
+                <div className="mb-1.5 flex items-center gap-1.5">
+                  <FileText className="size-3.5 text-muted-foreground" />
+                  <span className="font-display text-[10px] uppercase tracking-[0.2em] text-muted-foreground">
+                    Description
+                  </span>
+                </div>
+                {editDesc ? (
+                  <div className="flex flex-col gap-2">
+                    <textarea
+                      value={descDraft}
+                      onChange={(e) => setDescDraft(e.target.value)}
+                      rows={4}
+                      autoFocus
+                      className="brutal-input w-full resize-none px-3 py-2 text-sm"
+                    />
+                    <div className="flex gap-2">
+                      <BrutalButton size="sm" variant="primary" onClick={saveDesc}>
+                        <Check className="size-3.5" />
+                        Save
+                      </BrutalButton>
+                      <BrutalButton
+                        size="sm"
+                        onClick={() => {
+                          setDescDraft(task.description ?? "");
+                          setEditDesc(false);
+                        }}
+                      >
+                        Cancel
+                      </BrutalButton>
+                    </div>
+                  </div>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => setEditDesc(true)}
+                    className="brutal-input w-full px-3 py-2 text-left text-sm font-medium text-foreground hover:cursor-text"
+                  >
+                    {task.description || (
+                      <span className="text-muted-foreground">
+                        Click to add a description…
+                      </span>
+                    )}
+                  </button>
+                )}
+              </section>
+
+              {/* Metadata */}
+              <section className="brutal-card p-3">
+                <div className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-widest text-muted-foreground">
+                  <Clock className="size-3" />
+                  Created {formatCreated(task.createdAt)}
+                </div>
+              </section>
+
+              {/* Actions */}
+              <section className="flex flex-wrap gap-2 border-t-2 border-border pt-4">
+                <BrutalButton
+                  size="sm"
+                  variant="primary"
+                  onClick={() => onDuplicate(task)}
+                >
+                  <Copy className="size-3.5" />
+                  Duplicate
+                </BrutalButton>
+                <BrutalButton
+                  size="sm"
+                  variant="danger"
+                  onClick={() => onDelete(task)}
+                >
+                  <Trash2 className="size-3.5" />
+                  Delete
+                </BrutalButton>
+              </section>
+            </div>
+          </motion.aside>
+        </>
+      )}
+    </AnimatePresence>
+  );
+}

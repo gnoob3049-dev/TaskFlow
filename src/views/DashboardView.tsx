@@ -12,6 +12,7 @@ import {
   Keyboard,
   Check,
   Trash2,
+  BarChart3,
 } from "lucide-react";
 import {
   BrutalBackground,
@@ -36,6 +37,8 @@ import {
   CommandPalette,
   type CommandAction,
 } from "@/components/tasks/CommandPalette";
+import { TaskDetailDrawer } from "@/components/tasks/TaskDetailDrawer";
+import { StatsView } from "@/components/tasks/StatsView";
 import { useAuth } from "@/context/AuthContext";
 import { useTasks } from "@/hooks/use-tasks";
 import { CheckSquare, Square, X } from "lucide-react";
@@ -75,6 +78,16 @@ export function DashboardView() {
   const [selectMode, setSelectMode] = useState(false);
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [paletteOpen, setPaletteOpen] = useState(false);
+  const [activeTag, setActiveTag] = useState<string | null>(null);
+  const [detailTaskId, setDetailTaskId] = useState<string | null>(null);
+  const [detailOpen, setDetailOpen] = useState(false);
+  const [statsOpen, setStatsOpen] = useState(false);
+
+  // Keep the detail drawer's task in sync with the latest data.
+  const detailTask = useMemo(
+    () => (detailTaskId ? tasks.find((t) => t.id === detailTaskId) ?? null : null),
+    [detailTaskId, tasks]
+  );
 
   const searchRef = useRef<HTMLInputElement>(null);
   const focusSearch = useCallback(() => {
@@ -101,6 +114,9 @@ export function DashboardView() {
         return true;
       })
       .filter((t) => (priority === "all" ? true : t.priority === priority))
+      .filter((t) =>
+        activeTag ? t.tags.includes(activeTag) : true
+      )
       .filter((t) =>
         q
           ? t.title.toLowerCase().includes(q) ||
@@ -131,7 +147,7 @@ export function DashboardView() {
       }
     };
     return list.sort(sorter);
-  }, [tasks, status, priority, query, sort]);
+  }, [tasks, status, priority, query, sort, activeTag]);
 
   const openCreate = () => {
     setEditing(null);
@@ -140,6 +156,13 @@ export function DashboardView() {
   const openEdit = (task: Task) => {
     setEditing(task);
     setModalOpen(true);
+  };
+  const openDetail = (task: Task) => {
+    setDetailTaskId(task.id);
+    setDetailOpen(true);
+  };
+  const handleTagClick = (tag: string) => {
+    setActiveTag((prev) => (prev === tag ? null : tag));
   };
 
   const handleSubmit = async (input: {
@@ -286,6 +309,14 @@ export function DashboardView() {
             </button>
             <button
               type="button"
+              onClick={() => setStatsOpen(true)}
+              aria-label="View statistics"
+              className="brutal-btn flex size-9 items-center justify-center !px-0 shadow-brutal-xs"
+            >
+              <BarChart3 className="size-4" />
+            </button>
+            <button
+              type="button"
               onClick={() => setShowShortcuts((s) => !s)}
               aria-label="Keyboard shortcuts"
               aria-expanded={showShortcuts}
@@ -428,6 +459,26 @@ export function DashboardView() {
           </div>
         )}
 
+        {/* Active tag filter bar */}
+        {activeTag && (
+          <div className="brutal-card mb-4 flex items-center justify-between border-2 border-[var(--blue)] bg-[var(--blue)] p-3">
+            <span className="font-display text-xs uppercase tracking-wider text-white">
+              Filtered by tag:
+            </span>
+            <div className="flex items-center gap-2">
+              <span className="brutal-tag bg-white text-black">#{activeTag}</span>
+              <button
+                type="button"
+                onClick={() => setActiveTag(null)}
+                className="brutal-tag bg-white text-black"
+                aria-label="Clear tag filter"
+              >
+                ✕ Clear
+              </button>
+            </div>
+          </div>
+        )}
+
         {/* Task list */}
         <section aria-label="Task list">
           {loading && tasks.length === 0 ? (
@@ -448,6 +499,9 @@ export function DashboardView() {
                     selectMode={selectMode}
                     selected={selectedIds.has(task.id)}
                     onSelectToggle={() => toggleSelect(task.id)}
+                    onTagClick={handleTagClick}
+                    activeTag={activeTag}
+                    onOpenDetail={() => openDetail(task)}
                   />
                 ))}
               </AnimatePresence>
@@ -513,6 +567,29 @@ export function DashboardView() {
         onEditTask={openEdit}
         onDeleteTask={setDeleting}
         onDuplicateTask={duplicateTask}
+      />
+
+      <TaskDetailDrawer
+        task={detailTask}
+        open={detailOpen}
+        onOpenChange={setDetailOpen}
+        onUpdate={updateTask}
+        onToggle={toggleDone}
+        onDelete={(t) => {
+          setDetailOpen(false);
+          setDeleting(t);
+        }}
+        onDuplicate={(t) => {
+          setDetailOpen(false);
+          duplicateTask(t);
+        }}
+        onTagClick={handleTagClick}
+      />
+
+      <StatsView
+        tasks={tasks}
+        open={statsOpen}
+        onClose={() => setStatsOpen(false)}
       />
     </BrutalBackground>
   );

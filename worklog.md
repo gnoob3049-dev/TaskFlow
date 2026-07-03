@@ -322,3 +322,67 @@ Goal: Add user-defined colored tags to tasks + a Cmd+K command palette for fast 
 5. **Due-date notifications** — browser Notification API for tasks due today.
 6. **Statistics page** — dedicated analytics view (completion over time, tag distribution, streaks).
 7. **Task archiving** — archive instead of delete, with a restore option.
+
+---
+Task ID: 11 (Cron Review — Tag Filter + Detail Drawer + Stats Round 4)
+Agent: Z.ai Code (cron webDevReview)
+Task: Assess project status, QA via agent-browser, then add tag filtering, task detail drawer, and statistics view.
+
+## Current project status description/assessment
+- TaskFlow is a stable Neo-Brutalist task manager with tags, command palette (Cmd+K), dark mode, bulk select, priority distribution, CSV export, keyboard shortcuts, sorting, search, duplication, clear-completed, DONE stamp, progress bar, and accessibility pass.
+- QA at start of this round: dev server running, dashboard renders with 4 tasks, no page/console/hydration errors. Stable.
+- No bugs found; proceeded to implement tag filtering, a task detail drawer, and a statistics view.
+
+## Current goals / completed modifications / verification results
+Goal: Add click-to-filter tags, a full task detail drawer with inline editing, and a statistics/analytics view.
+
+### 1. Tag Filtering
+- **TaskRow**: tag chips are now `<button>`s with `onTagClick` + `activeTag` props. Clicking a tag toggles the board filter; the active tag gets a blue ring highlight. `aria-pressed` + `aria-label` for accessibility.
+- **DashboardView**: `activeTag` state added to the `filtered` useMemo; a blue "FILTERED BY TAG: #tag ✕ Clear" bar appears when active. Clicking the same tag again or the Clear button removes the filter.
+- **TaskDetailDrawer**: tags in the drawer are also clickable to filter (closes the drawer + sets the tag filter).
+
+### 2. Task Detail Drawer
+- **TaskDetailDrawer component** (`src/components/tasks/TaskDetailDrawer.tsx`): a right-side slide-in panel (max-w-md, full height) with:
+  - Yellow header with close button.
+  - **Inline-editable title**: click to edit, Enter to save, Esc to cancel.
+  - **Status toggle** button (Mark Done / Completed).
+  - **Priority** select (updates immediately on change).
+  - **Due date** date input (updates immediately) + formatted readout.
+  - **Tags** display (clickable to filter).
+  - **Inline-editable description**: click to edit, Save/Cancel buttons.
+  - **Metadata** card (created date).
+  - **Actions**: Duplicate + Delete.
+- **DashboardView integration**: clicking a task title (now a button with hover underline) opens the drawer. `detailTaskId` state + a useMemo derives the live `detailTask` from the `tasks` array so the drawer stays in sync after updates. Drawer `onUpdate` calls `updateTask` from the hook.
+
+### 3. Statistics View
+- **StatsView component** (`src/components/tasks/StatsView.tsx`): a full-screen brutalist modal (blue header) with:
+  - **4 stat tiles**: Active (blue), Done (yellow), Overdue (pink), Completion Rate (ink) — each with an icon + big number.
+  - **7-day completion bar chart**: animated vertical bars (yellow for days with completions, muted for empty) with day labels + a total count.
+  - **Priority distribution** (active only): 3 horizontal animated bars (High=pink, Medium=yellow, Low=blue) with counts + percentages.
+  - **Tag distribution**: top 8 tags as horizontal bars in their deterministic colors, with counts.
+  - "Back to Board" close button.
+- **DashboardView integration**: a `BarChart3` icon button in the header opens the stats view. `statsOpen` state controls visibility.
+
+### Verification (agent-browser + VLM)
+- Lint: `bun run lint` → 0 errors / 0 warnings.
+- Dashboard loads with Stats button + Command palette button in header. 4 tasks, 2 tag chips visible.
+- **Tag filter**: click `#design` → 1 row + blue "FILTERED BY TAG" bar → Clear → 4 rows return. ✓
+- **Detail drawer**: click task title → drawer slides in with title/priority/due date/tags/description/actions. Inline-edit title → "Design new landing page v2" → Enter → PUT 200 → title updates live. Close via X. ✓
+- **Statistics**: click Stats button → modal opens with 4 stat tiles, 7-day bar chart, priority distribution bars, tag distribution bars. VLM confirmed all sections present + Neo-Brutalist styling. Back to Board closes it. ✓
+- Dark mode: dashboard renders correctly in dark (htmlClass="dark", 4 rows). ✓
+- Mobile (390×844): footer pushed naturally (footerBottom = bodyH = 2197, no overlap). ✓
+- No page/console/hydration errors.
+
+## Unresolved issues or risks, and priority recommendations for the next phase
+- None blocking. All features verified working in both light and dark modes.
+- The 7-day completion chart uses `updatedAt` as a proxy for completion date (no separate `completedAt` field) — accurate enough for the sandbox.
+- The detail drawer's `detailTask` is derived from the tasks array via useMemo, so it auto-updates; if a task is deleted from elsewhere while the drawer is open, it will show stale data briefly before the drawer closes.
+
+### Priority recommendations for the next phase
+1. **Drag-to-reorder** tasks (dnd-kit installed) with a persisted `order` field.
+2. **Subtasks** — `parentId` relation for checklist breakdowns.
+3. **Due-date notifications** — browser Notification API for tasks due today.
+4. **Task archiving** — archive instead of delete, with a restore option.
+5. **Recurring tasks** — repeat daily/weekly/monthly.
+6. **Task search by tag** in the command palette (currently searches titles only).
+7. **Export stats** as an image/CSV.

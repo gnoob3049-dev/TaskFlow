@@ -63,6 +63,9 @@ export function TaskRow({
   selectMode = false,
   selected = false,
   onSelectToggle,
+  onTagClick,
+  activeTag,
+  onOpenDetail,
 }: {
   task: Task;
   onToggle: () => void;
@@ -72,6 +75,9 @@ export function TaskRow({
   selectMode?: boolean;
   selected?: boolean;
   onSelectToggle?: () => void;
+  onTagClick?: (tag: string) => void;
+  activeTag?: string | null;
+  onOpenDetail?: () => void;
 }) {
   const ps = priorityStyles[task.priority];
   const due = dueInfo(task.dueDate);
@@ -139,14 +145,19 @@ export function TaskRow({
       {/* Main content */}
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-center gap-2">
-          <span
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              onOpenDetail?.();
+            }}
             className={cn(
-              "font-display text-base uppercase tracking-tight sm:text-lg",
+              "font-display text-base uppercase tracking-tight text-left hover:underline decoration-2 underline-offset-2 sm:text-lg",
               task.done ? "text-muted-foreground line-through" : "text-foreground"
             )}
           >
             {task.title}
-          </span>
+          </button>
           <span className={cn("brutal-tag animate-brutal-pop", ps.tagClass)}>
             {ps.label}
           </span>
@@ -163,13 +174,26 @@ export function TaskRow({
           )}
           {task.tags.map((tag) => {
             const c = tagColor(tag);
+            const isActive = activeTag === tag;
             return (
-              <span
+              <button
                 key={tag}
-                className={cn("brutal-tag animate-brutal-pop", c.bg, c.text)}
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onTagClick?.(tag);
+                }}
+                aria-pressed={isActive}
+                aria-label={`Filter by tag ${tag}`}
+                className={cn(
+                  "brutal-tag animate-brutal-pop transition-all",
+                  c.bg,
+                  c.text,
+                  isActive && "ring-2 ring-[var(--blue)] ring-offset-2 ring-offset-card"
+                )}
               >
                 #{tag}
-              </span>
+              </button>
             );
           })}
         </div>
