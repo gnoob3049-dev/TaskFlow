@@ -29,7 +29,7 @@ export function BrutalMarquee({
   return (
     <div
       className={cn(
-        "w-full overflow-hidden border-y-2 border-black py-2",
+        "marquee-pause w-full overflow-hidden border-y-2 border-black py-2",
         bg,
         className
       )}

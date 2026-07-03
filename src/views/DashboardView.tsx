@@ -1,8 +1,16 @@
 "use client";
 
-import { useMemo, useState } from "react";
-import { AnimatePresence } from "framer-motion";
-import { Plus, LogOut, RefreshCw, Search } from "lucide-react";
+import { useCallback, useMemo, useRef, useState } from "react";
+import { AnimatePresence, motion } from "framer-motion";
+import {
+  Plus,
+  LogOut,
+  RefreshCw,
+  Search,
+  Download,
+  Eraser,
+  Keyboard,
+} from "lucide-react";
 import {
   BrutalBackground,
   BrutalCard,
@@ -16,35 +24,64 @@ import {
   type PriorityFilter,
   type StatusFilter,
 } from "@/components/tasks/FilterBar";
+import { SortBar, type SortKey } from "@/components/tasks/SortBar";
 import { TaskRow } from "@/components/tasks/TaskRow";
 import { TaskModal } from "@/components/tasks/TaskModal";
 import { ConfirmDeleteDialog } from "@/components/tasks/ConfirmDeleteDialog";
+import { ConfirmClearDialog } from "@/components/tasks/ConfirmClearDialog";
 import { useAuth } from "@/context/AuthContext";
 import { useTasks } from "@/hooks/use-tasks";
-import type { Task } from "@/lib/types";
+import { useKeyboardShortcuts } from "@/hooks/use-keyboard-shortcuts";
+import { downloadTasksCsv } from "@/lib/csv";
+import { useToast } from "@/hooks/use-toast";
+import type { Priority, Task } from "@/lib/types";
+
+const priorityRank: Record<Priority, number> = { High: 0, Medium: 1, Low: 2 };
 
 export function DashboardView() {
   const { user, logout } = useAuth();
-  const { tasks, loading, refresh, createTask, updateTask, toggleDone, deleteTask } =
-    useTasks(true);
+  const {
+    tasks,
+    loading,
+    refresh,
+    createTask,
+    updateTask,
+    toggleDone,
+    deleteTask,
+    duplicateTask,
+    clearCompleted,
+  } = useTasks(true);
+  const { toast } = useToast();
 
   const [status, setStatus] = useState<StatusFilter>("all");
   const [priority, setPriority] = useState<PriorityFilter>("all");
+  const [sort, setSort] = useState<SortKey>("created-desc");
   const [query, setQuery] = useState("");
   const [modalOpen, setModalOpen] = useState(false);
   const [editing, setEditing] = useState<Task | null>(null);
   const [deleting, setDeleting] = useState<Task | null>(null);
+  const [clearing, setClearing] = useState(false);
+  const [showShortcuts, setShowShortcuts] = useState(false);
+
+  const searchRef = useRef<HTMLInputElement>(null);
+  const focusSearch = useCallback(() => {
+    searchRef.current?.focus();
+    searchRef.current?.select();
+  }, []);
 
   const stats = useMemo(() => {
     const total = tasks.length;
     const completed = tasks.filter((t) => t.done).length;
     const active = total - completed;
-    return { total, active, completed };
+    const overdue = tasks.filter(
+      (t) => !t.done && t.dueDate && new Date(t.dueDate).getTime() < Date.now()
+    ).length;
+    return { total, active, completed, overdue };
   }, [tasks]);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return tasks
+    const list = tasks
       .filter((t) => {
         if (status === "active") return !t.done;
         if (status === "completed") return t.done;
@@ -56,12 +93,32 @@ export function DashboardView() {
           ? t.title.toLowerCase().includes(q) ||
             (t.description ?? "").toLowerCase().includes(q)
           : true
-      )
-      .sort((a, b) => {
-        if (a.done !== b.done) return a.done ? 1 : -1;
-        return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
-      });
-  }, [tasks, status, priority, query]);
+      );
+
+    const sorter = (a: Task, b: Task): number => {
+      // Always keep active before completed within the same sort.
+      if (a.done !== b.done) return a.done ? 1 : -1;
+
+      switch (sort) {
+        case "created-desc":
+          return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
+        case "created-asc":
+          return new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime();
+        case "due-asc": {
+          const ad = a.dueDate ? new Date(a.dueDate).getTime() : Infinity;
+          const bd = b.dueDate ? new Date(b.dueDate).getTime() : Infinity;
+          return ad - bd;
+        }
+        case "priority-desc":
+          return priorityRank[a.priority] - priorityRank[b.priority];
+        case "alpha-asc":
+          return a.title.localeCompare(b.title);
+        default:
+          return 0;
+      }
+    };
+    return list.sort(sorter);
+  }, [tasks, status, priority, query, sort]);
 
   const openCreate = () => {
     setEditing(null);
@@ -85,6 +142,42 @@ export function DashboardView() {
     }
   };
 
+  const handleClearCompleted = async () => {
+    setClearing(false);
+    try {
+      await clearCompleted();
+    } catch {
+      /* toast handled in hook */
+    }
+  };
+
+  const handleExport = () => {
+    if (tasks.length === 0) {
+      toast({ title: "Nothing to export", description: "You have no tasks." });
+      return;
+    }
+    downloadTasksCsv(tasks);
+    toast({ title: "Exported", description: `${tasks.length} tasks → CSV` });
+  };
+
+  useKeyboardShortcuts({
+    onNew: openCreate,
+    onSearch: focusSearch,
+    onEscape: () => {
+      setModalOpen(false);
+      setDeleting(null);
+      setClearing(false);
+      setShowShortcuts(false);
+    },
+    onClearCompleted: () => {
+      if (stats.completed > 0) setClearing(true);
+    },
+    onExport: handleExport,
+    onRefresh: () => refresh(),
+  });
+
+  const hasCompleted = stats.completed > 0;
+
   return (
     <BrutalBackground className="flex min-h-screen flex-col">
       {/* Header */}
@@ -100,6 +193,15 @@ export function DashboardView() {
           </div>
 
           <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setShowShortcuts((s) => !s)}
+              aria-label="Keyboard shortcuts"
+              aria-expanded={showShortcuts}
+              className="brutal-btn flex size-9 items-center justify-center !px-0 shadow-brutal-xs"
+            >
+              <Keyboard className="size-4" />
+            </button>
             <div className="hidden text-right sm:block">
               <div className="font-display text-xs uppercase tracking-wider text-black">
                 {user?.name}
@@ -114,6 +216,12 @@ export function DashboardView() {
             </BrutalButton>
           </div>
         </div>
+        {/* Keyboard shortcuts panel */}
+        <AnimatePresence>
+          {showShortcuts && (
+            <ShortcutsPanel onClose={() => setShowShortcuts(false)} />
+          )}
+        </AnimatePresence>
       </header>
 
       <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-8 sm:py-8">
@@ -131,10 +239,22 @@ export function DashboardView() {
               />
             </h1>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <BrutalButton size="sm" onClick={() => refresh()} disabled={loading}>
               <RefreshCw className={`size-3.5 ${loading ? "animate-spin" : ""}`} />
               <span className="hidden sm:inline">Refresh</span>
+            </BrutalButton>
+            <BrutalButton size="sm" onClick={handleExport}>
+              <Download className="size-3.5" />
+              <span className="hidden sm:inline">Export</span>
+            </BrutalButton>
+            <BrutalButton
+              size="sm"
+              onClick={() => setClearing(true)}
+              disabled={!hasCompleted}
+            >
+              <Eraser className="size-3.5" />
+              <span className="hidden sm:inline">Clear Done</span>
             </BrutalButton>
             <BrutalButton size="sm" variant="primary" onClick={openCreate}>
               <Plus className="size-3.5" />
@@ -148,21 +268,24 @@ export function DashboardView() {
           total={stats.total}
           active={stats.active}
           completed={stats.completed}
+          overdue={stats.overdue}
         />
 
         <BrutalDivider className="my-6" />
 
-        {/* Search + filters */}
+        {/* Search + filters + sort */}
         <BrutalCard className="mb-5 p-3 sm:p-4">
           <div className="mb-4">
             <div className="flex items-center gap-2 border-2 border-black bg-white px-3 shadow-brutal-xs">
               <Search className="size-4 shrink-0 text-neutral-500" />
               <input
+                ref={searchRef}
                 type="text"
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
-                placeholder="Search tasks…"
+                placeholder="Search tasks…  (press /)"
                 className="h-10 w-full bg-transparent text-sm font-medium outline-none placeholder:text-neutral-400"
+                aria-label="Search tasks"
               />
               {query && (
                 <button
@@ -176,12 +299,15 @@ export function DashboardView() {
               )}
             </div>
           </div>
-          <FilterBar
-            status={status}
-            priority={priority}
-            onStatusChange={setStatus}
-            onPriorityChange={setPriority}
-          />
+          <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
+            <FilterBar
+              status={status}
+              priority={priority}
+              onStatusChange={setStatus}
+              onPriorityChange={setPriority}
+            />
+            <SortBar value={sort} onChange={setSort} />
+          </div>
         </BrutalCard>
 
         {/* Task list */}
@@ -200,6 +326,7 @@ export function DashboardView() {
                     onToggle={() => toggleDone(task)}
                     onEdit={() => openEdit(task)}
                     onDelete={() => setDeleting(task)}
+                    onDuplicate={() => duplicateTask(task)}
                   />
                 ))}
               </AnimatePresence>
@@ -212,6 +339,9 @@ export function DashboardView() {
         <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-2 text-[11px] font-bold uppercase tracking-[0.2em] sm:flex-row">
           <span>
             TaskFlow · {filtered.length} of {tasks.length} shown
+            {stats.overdue > 0 && (
+              <span className="text-[var(--pink)]"> · {stats.overdue} overdue</span>
+            )}
           </span>
           <span className="text-[var(--yellow)]">Ship it.</span>
         </div>
@@ -233,7 +363,60 @@ export function DashboardView() {
           setDeleting(null);
         }}
       />
+
+      <ConfirmClearDialog
+        open={clearing}
+        onOpenChange={setClearing}
+        count={stats.completed}
+        onConfirm={handleClearCompleted}
+      />
     </BrutalBackground>
+  );
+}
+
+function ShortcutsPanel({ onClose }: { onClose: () => void }) {
+  const items: { keys: string[]; label: string }[] = [
+    { keys: ["N"], label: "New task" },
+    { keys: ["/"], label: "Focus search" },
+    { keys: ["C"], label: "Clear completed" },
+    { keys: ["E"], label: "Export CSV" },
+    { keys: ["R"], label: "Refresh" },
+    { keys: ["Esc"], label: "Close dialog" },
+  ];
+  return (
+    <motion.div
+      initial={{ height: 0, opacity: 0 }}
+      animate={{ height: "auto", opacity: 1 }}
+      exit={{ height: 0, opacity: 0 }}
+      transition={{ duration: 0.2, ease: [0.2, 0.6, 0.2, 1] }}
+      className="overflow-hidden border-t-2 border-black bg-[var(--yellow)]"
+    >
+      <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-6 gap-y-2 px-4 py-3 sm:px-8">
+        <span className="font-display text-[11px] uppercase tracking-[0.2em] text-black">
+          Shortcuts
+        </span>
+        {items.map((it) => (
+          <div key={it.label} className="flex items-center gap-1.5">
+            {it.keys.map((k) => (
+              <kbd key={k} className="kbd-hint">
+                {k}
+              </kbd>
+            ))}
+            <span className="text-xs font-bold uppercase tracking-wider text-black">
+              {it.label}
+            </span>
+          </div>
+        ))}
+        <button
+          type="button"
+          onClick={onClose}
+          className="brutal-tag ml-auto bg-black text-white"
+          aria-label="Close shortcuts"
+        >
+          ✕
+        </button>
+      </div>
+    </motion.div>
   );
 }
 
@@ -272,7 +455,7 @@ function EmptyState({
       </h3>
       <p className="max-w-sm text-sm font-medium text-neutral-600">
         {hasTasks
-          ? "No tasks match the current filters or search. Try adjusting them above."
+          ? "No tasks match the current filters, search, or sort. Try adjusting them above."
           : "There are no tasks yet. Create your first task to get the board moving."}
       </p>
       {!hasTasks && (

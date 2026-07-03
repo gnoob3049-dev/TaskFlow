@@ -71,6 +71,7 @@ function FilterGroup({
             <button
               key={opt.value}
               type="button"
+              aria-pressed={active}
               data-active={active}
               onClick={() => onChange(opt.value)}
               className={cn(

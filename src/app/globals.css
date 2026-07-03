@@ -473,3 +473,80 @@
     transform: scaleY(1);
   }
 }
+
+/* ---- DONE stamp animation (marks a task complete) ---- */
+@keyframes brutal-stamp {
+  0% {
+    opacity: 0;
+    transform: scale(2.4) rotate(-18deg);
+  }
+  40% {
+    opacity: 1;
+    transform: scale(0.9) rotate(-12deg);
+  }
+  60% {
+    transform: scale(1.05) rotate(-13deg);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) rotate(-13deg);
+  }
+}
+.animate-brutal-stamp {
+  animation: brutal-stamp 0.4s cubic-bezier(0.2, 0.7, 0.2, 1) forwards;
+}
+
+/* ---- Pop-in for tags / chips ---- */
+@keyframes brutal-pop {
+  0% {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+  60% {
+    transform: scale(1.08);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+.animate-brutal-pop {
+  animation: brutal-pop 0.22s cubic-bezier(0.2, 0.7, 0.2, 1) forwards;
+}
+
+/* ---- Marquee pause on hover ---- */
+.marquee-pause:hover .animate-brutal-marquee {
+  animation-play-state: paused;
+}
+
+/* ---- High-contrast focus rings (accessibility) ---- */
+.brutal-btn:focus-visible,
+.brutal-chip:focus-visible,
+.brutal-input:focus-visible,
+.brutal-card:focus-visible,
+button:focus-visible,
+a:focus-visible,
+[role="button"]:focus-visible {
+  outline: 3px solid var(--blue);
+  outline-offset: 2px;
+}
+
+/* ---- Kbd hint styling ---- */
+.kbd-hint {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.4rem;
+  height: 1.4rem;
+  padding: 0 0.35rem;
+  border: 2px solid #000;
+  border-bottom-width: 3px;
+  background: #fff;
+  color: #000;
+  font-family: var(--font-space-grotesk), sans-serif;
+  font-weight: 700;
+  font-size: 0.7rem;
+  line-height: 1;
+  border-radius: 0;
+  box-shadow: 1px 1px 0 #000;
+}

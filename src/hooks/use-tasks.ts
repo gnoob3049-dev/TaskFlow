@@ -120,6 +120,55 @@ export function useTasks(enabled: boolean) {
     [tasks, toast]
   );
 
+  const duplicateTask = useCallback(
+    async (task: Task) => {
+      try {
+        const created = await taskApi.create({
+          title: `${task.title} (copy)`,
+          description: task.description ?? undefined,
+          dueDate: task.dueDate,
+          priority: task.priority,
+          done: false,
+        });
+        setTasks((prev) => [created, ...prev]);
+        toast({ title: "Task duplicated", description: created.title });
+        return created;
+      } catch (err) {
+        const message =
+          err instanceof Error ? err.message : "Failed to duplicate task.";
+        toast({
+          title: "Could not duplicate task",
+          description: message,
+          variant: "destructive",
+        });
+        throw err;
+      }
+    },
+    [toast]
+  );
+
+  const clearCompleted = useCallback(async () => {
+    const completed = tasks.filter((t) => t.done);
+    if (completed.length === 0) return 0;
+    const prev = tasks;
+    setTasks((p) => p.filter((t) => !t.done));
+    try {
+      await Promise.all(completed.map((t) => taskApi.remove(t.id)));
+      toast({ title: `${completed.length} completed task${completed.length === 1 ? "" : "s"} cleared` });
+      return completed.length;
+    } catch (err) {
+      setTasks(prev);
+      const message =
+        err instanceof Error ? err.message : "Failed to clear completed tasks.";
+      toast({
+        title: "Could not clear completed",
+        description: message,
+        variant: "destructive",
+      });
+      throw err;
+    }
+  }, [tasks, toast]);
+
   return {
     tasks,
     loading,
@@ -129,5 +178,7 @@ export function useTasks(enabled: boolean) {
     updateTask,
     toggleDone,
     deleteTask,
+    duplicateTask,
+    clearCompleted,
   };
 }

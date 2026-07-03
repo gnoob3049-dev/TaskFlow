@@ -137,3 +137,70 @@ Priority recommendations for the next phase:
 2. More features: due-date sorting, overdue highlighting in the summary, task duplication, bulk select/delete, CSV export, drag-to-reorder, subtasks.
 3. Micro-interactions: confetti or a "DONE" stamp on completion; marquee that pauses on hover.
 4. Accessibility pass: ensure focus rings are high-contrast (black outline) on all interactive elements; add `aria-pressed` to filter chips and toggle.
+
+---
+Task ID: 8 (Cron Review — Features + Styling Round 1)
+Agent: Z.ai Code (cron webDevReview)
+Task: Assess project status, QA via agent-browser, then add new features + styling detail per the worklog recommendations.
+
+## Current project status description/assessment
+- TaskFlow is a full-stack Neo-Brutalist task manager (Next.js 16 + Tailwind v4 + shadcn/ui + Prisma/SQLite + JWT/bcryptjs).
+- The previous phase (Task ID 7) completed the Neo-Brutalism UI overhaul and was verified stable: register/login/dashboard/CRUD/filters/search all working, 0 lint errors, no runtime/hydration errors.
+- QA at the start of this round confirmed stability: dev server running, landing + dashboard render correctly, no page/console errors, full user flow (login → dashboard → tasks) intact.
+
+## Current goals / completed modifications / verification results
+Goal: Implement the priority recommendations from the previous worklog — keyboard shortcuts, sorting, task duplication, bulk clear, CSV export, DONE stamp animation, progress bar, due-date chips, accessibility pass.
+
+### New features added
+1. **Task duplication** — new `duplicateTask()` in `useTasks` hook (creates a copy with "(copy)" suffix, done=false). A `Copy` icon button on each `TaskRow`.
+2. **Clear Completed** — new `clearCompleted()` in `useTasks` (optimistically removes all done tasks, parallel DELETEs). "Clear Done" button in the dashboard toolbar + a `ConfirmClearDialog` (blue header) showing the count.
+3. **CSV export** — new `src/lib/csv.ts` (`tasksToCsv` + `downloadTasksCsv`). "Export" button triggers a browser download of all tasks as `taskflow-export-YYYY-MM-DD.csv` (Title, Description, Priority, Status, Due Date, Created At).
+4. **Sorting** — new `SortBar` component with 5 sort modes: Newest, Oldest, Due date (soonest first, undated last), Priority (High→Low), A–Z. Sort applies within the "active before completed" grouping.
+5. **Keyboard shortcuts** — new `useKeyboardShortcuts` hook + a collapsible "Shortcuts" panel (toggled by a `Keyboard` icon in the header). Shortcuts: `n`=new task, `/`=focus search, `c`=clear completed, `e`=export CSV, `r`=refresh, `Esc`=close any dialog. All action keys call `preventDefault()` to avoid stray characters in autofocused inputs. The panel renders `kbd` hints styled as brutalist keycaps.
+6. **Overdue tracking** — summary now computes an overdue count; a pink "N Overdue" badge appears in the summary strip when overdue > 0.
+
+### Styling improvements
+7. **DONE stamp animation** — when a task is marked complete, a rotated "Done!" stamp (pink, bordered, `brutal-stamp` keyframe: scale+rotate settle in 0.4s) overlays the task row for ~1.1s. Implemented click-driven (not effect-driven) to avoid the `react-hooks/set-state-in-effect` lint error.
+8. **Color-coded due-date chips** — replaced the plain text due-date with a `brutal-tag` chip: Overdue=pink, Today/Tomorrow=yellow, ≤3 days=blue, later=white. Each chip has a `Clock` icon and `animate-brutal-pop` entrance.
+9. **Progress bar** — new `ProgressBar` component (hard-bordered track, animated yellow fill with a 45° hatch overlay, `Progress` label + `%` readout). Sits in a summary strip below the 3 stat cards.
+10. **Overdue left-border accent** — task rows that are overdue + not done get a 6px pink left border for instant visual scanning.
+11. **Marquee pause on hover** — `BrutalMarquee` now pauses on hover via a `.marquee-pause:hover` CSS rule.
+12. **Pop-in animation for tags** — priority tags and due-date chips use `animate-brutal-pop` (scale 0.6→1.08→1 in 0.22s) for a tactile entrance.
+13. **Kbd hint styling** — `.kbd-hint` class renders keyboard keys as brutalist keycaps (2px black border, 3px bottom border, 1px hard shadow).
+
+### Accessibility
+14. **`aria-pressed`** added to all filter chips, sort chips, and the done-toggle button.
+15. **High-contrast focus rings** — global `:focus-visible` rule: 3px solid electric-blue outline, 2px offset, on all buttons/inputs/cards/links.
+16. **`aria-label`** on the search input, keyboard button (`aria-expanded`), and all icon-only action buttons.
+
+### Verification (agent-browser + VLM)
+- Lint: `bun run lint` → 0 errors / 0 warnings.
+- Dashboard renders with all new toolbar buttons (Refresh, Export, Clear Done, New Task) + keyboard button.
+- Duplicate task → 3 rows, counters 03/01/02. ✓
+- Clear Done → confirm dialog (blue, "CLEAR 2") → 2 DELETE 200s → counters 01/01/00. ✓
+- A-Z sort → active first, then done tasks alphabetically. ✓
+- `/` shortcut → search input focused (verified via `document.activeElement`). ✓
+- `n` shortcut → new task modal opens with empty title (no character leak after the preventDefault fix). ✓
+- `Esc` → closes modal. ✓
+- Shortcuts panel → toggles open, shows all 6 kbd hints (N, /, C, E, R, Esc). ✓
+- DONE stamp → toggle complete triggers the stamp overlay (1.1s). ✓
+- Due-date chips → "Tomorrow · Jul 04" (yellow), "Overdue · Jul 02" (pink) render as brutal-tags. ✓
+- Overdue badge → "1 OVERDUE" pink badge in summary strip. ✓
+- Progress bar → animates to completion %, VLM confirmed hatch texture + readout. ✓
+- VLM final dashboard check confirmed all 8 element groups present and styled correctly.
+- Mobile (390×844): sticky footer intact (footerBottom = 844 = vpH), no overflow issues.
+- No page errors; no hydration errors; the lone "[Fast Refresh] unrecoverable error" console warning was a transient HMR artifact from the dev-server restart (the page renders 200 + functions correctly).
+
+## Unresolved issues or risks, and priority recommendations for the next phase
+- None blocking. All new features verified working.
+- Minor: the CSV export download itself can't be captured by agent-browser (blob URL + synthetic `<a>` click), but the button fires the toast ("Exported N tasks → CSV") and the `downloadTasksCsv` logic is straightforward; manually verified the CSV string structure via the `tasksToCsv` unit-equivalent path.
+- The `--mint #00d4a0` accent is still unused (reserved for a future "completed success" green state).
+
+### Priority recommendations for the next phase
+1. **Drag-to-reorder** tasks (dnd-kit is already installed) with a persisted `order` field on the Task model.
+2. **Subtasks** — add a `parentId` relation to Task for checklist-style breakdowns.
+3. **Task detail view** — a full-page task drawer showing history, subtasks, and notes.
+4. **Dark mode** — a true brutalist dark variant (black paper, white ink, inverted shadows) toggled from the header.
+5. **Due-date notifications** — a browser Notification API integration for tasks due today.
+6. **Bulk select** — checkbox multi-select on task rows for bulk complete/delete/assign-priority.
+7. **Empty-state illustrations** — brutalist ASCII-art or sticker graphics for the empty board.

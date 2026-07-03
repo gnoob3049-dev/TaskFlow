@@ -1,38 +1,75 @@
 "use client";
 
 import { motion } from "framer-motion";
-import { BrutalCounter } from "@/components/brutalist";
+import { BrutalCounter, ProgressBar } from "@/components/brutalist";
+import { AlertTriangle } from "lucide-react";
 
 interface SummaryCardsProps {
   total: number;
   active: number;
   completed: number;
+  overdue: number;
 }
 
-export function SummaryCards({ total, active, completed }: SummaryCardsProps) {
+export function SummaryCards({
+  total,
+  active,
+  completed,
+  overdue,
+}: SummaryCardsProps) {
+  const pct = total === 0 ? 0 : Math.round((completed / total) * 100);
+
   return (
-    <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-      <SummaryCard
-        label="Total"
-        value={total}
-        accent="yellow"
-        delay={0}
-        suffix="tasks"
-      />
-      <SummaryCard
-        label="Active"
-        value={active}
-        accent="blue"
-        delay={0.08}
-        suffix="open"
-      />
-      <SummaryCard
-        label="Done"
-        value={completed}
-        accent="ink"
-        delay={0.16}
-        suffix="complete"
-      />
+    <div className="space-y-4">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+        <SummaryCard
+          label="Total"
+          value={total}
+          accent="yellow"
+          delay={0}
+          suffix="tasks"
+        />
+        <SummaryCard
+          label="Active"
+          value={active}
+          accent="blue"
+          delay={0.08}
+          suffix="open"
+        />
+        <SummaryCard
+          label="Done"
+          value={completed}
+          accent="ink"
+          delay={0.16}
+          suffix="complete"
+        />
+      </div>
+
+      {/* Progress + overdue strip */}
+      <motion.div
+        initial={{ opacity: 0, y: 10 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.25, delay: 0.22 }}
+        className="brutal-card flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:gap-5"
+      >
+        <div className="flex-1">
+          <div className="mb-1.5 flex items-center justify-between">
+            <span className="font-display text-[11px] uppercase tracking-[0.2em] text-black">
+              Completion
+            </span>
+            <span className="font-display text-sm text-black">{pct}%</span>
+          </div>
+          <ProgressBar value={completed} total={total} />
+        </div>
+        {overdue > 0 && (
+          <div className="flex shrink-0 items-center gap-2 border-2 border-black bg-[var(--pink)] px-3 py-2 text-white shadow-brutal-xs">
+            <AlertTriangle className="size-4" strokeWidth={2.5} />
+            <span className="font-display text-xs uppercase tracking-wider">
+              {overdue} Overdue
+            </span>
+          </div>
+        )}
+      </motion.div>
     </div>
   );
 }

@@ -6,3 +6,4 @@ export { BrutalHeading } from "@/components/brutalist/BrutalHeading";
 export { BrutalCounter } from "@/components/brutalist/BrutalCounter";
 export { BrutalLoader } from "@/components/brutalist/BrutalLoader";
 export { BrutalMarquee } from "@/components/brutalist/BrutalMarquee";
+export { ProgressBar } from "@/components/brutalist/ProgressBar";
