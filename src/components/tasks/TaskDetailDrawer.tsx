@@ -373,9 +373,19 @@ export function TaskDetailDrawer({
                     </span>
                   </div>
                   {subtasks.length > 0 && (
-                    <span className="font-display text-[10px] text-muted-foreground">
-                      {subtasks.filter((s) => s.done).length}/{subtasks.length} done
-                    </span>
+                    <div className="flex items-center gap-2">
+                      <span className="font-display text-[10px] text-muted-foreground">
+                        {subtasks.filter((s) => s.done).length}/{subtasks.length} done
+                      </span>
+                      <div className="h-2 w-20 border-2 border-border bg-card">
+                        <div
+                          className="h-full bg-[var(--yellow)] transition-all duration-300"
+                          style={{
+                            width: `${(subtasks.filter((s) => s.done).length / subtasks.length) * 100}%`,
+                          }}
+                        />
+                      </div>
+                    </div>
                   )}
                 </div>
 

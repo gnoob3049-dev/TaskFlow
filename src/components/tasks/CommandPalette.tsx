@@ -72,7 +72,13 @@ export function CommandPalette({
       .filter((a) => !q || a.label.toLowerCase().includes(q))
       .map((a) => ({ type: "action" as const, action: a }));
     const taskItems: Item[] = tasks
-      .filter((t) => !q || t.title.toLowerCase().includes(q))
+      .filter(
+        (t) =>
+          !q ||
+          t.title.toLowerCase().includes(q) ||
+          (t.description ?? "").toLowerCase().includes(q) ||
+          t.tags.some((tag) => tag.toLowerCase().includes(q))
+      )
       .slice(0, 6)
       .map((t) => ({ type: "task" as const, task: t }));
     return [...actionItems, ...taskItems];
@@ -306,6 +312,21 @@ function CommandItem({
         >
           {t.title}
         </span>
+        {t.tags.length > 0 && (
+          <span className="mt-0.5 flex flex-wrap gap-1">
+            {t.tags.slice(0, 3).map((tag) => (
+              <span
+                key={tag}
+                className={cn(
+                  "text-[9px] font-bold uppercase tracking-wider opacity-70",
+                  active ? "text-black" : "text-muted-foreground"
+                )}
+              >
+                #{tag}
+              </span>
+            ))}
+          </span>
+        )}
       </button>
       {active && (
         <div className="flex items-center gap-1">

@@ -42,6 +42,7 @@ import {
 } from "@/components/tasks/CommandPalette";
 import { TaskDetailDrawer } from "@/components/tasks/TaskDetailDrawer";
 import { StatsView } from "@/components/tasks/StatsView";
+import { FeatureHints } from "@/components/tasks/FeatureHints";
 import { useAuth } from "@/context/AuthContext";
 import { useTasks } from "@/hooks/use-tasks";
 import { CheckSquare, Square, X } from "lucide-react";
@@ -747,6 +748,8 @@ export function DashboardView() {
         open={statsOpen}
         onClose={() => setStatsOpen(false)}
       />
+
+      <FeatureHints />
     </BrutalBackground>
   );
 }

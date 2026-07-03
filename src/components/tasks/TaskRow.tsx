@@ -227,6 +227,23 @@ export function TaskRow({
           )}
         </div>
 
+        {/* Subtask progress bar */}
+        {subtaskCount > 0 && (
+          <div className="mt-1.5 flex items-center gap-2">
+            <div className="h-2 flex-1 max-w-[120px] border-2 border-border bg-card">
+              <div
+                className="h-full bg-[var(--yellow)] transition-all duration-300"
+                style={{
+                  width: `${subtaskCount === 0 ? 0 : (subtaskDone / subtaskCount) * 100}%`,
+                }}
+              />
+            </div>
+            <span className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">
+              {subtaskCount === subtaskDone && subtaskCount > 0 ? "✓ All done" : `${Math.round((subtaskDone / subtaskCount) * 100)}%`}
+            </span>
+          </div>
+        )}
+
         {task.description && (
           <p
             className={cn(

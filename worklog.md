@@ -515,3 +515,61 @@ Goal: Add drag-to-reorder (using dnd-kit + the existing `order` field), subtask 
 5. **Subtask progress bar** (visual fill) on the main task row alongside the N/M chip.
 6. **Task detail drawer** — show subtask progress as a mini progress bar.
 7. **Onboarding tour** — first-time user walkthrough of features.
+
+---
+Task ID: 14 (Cron Review — Tag Search + Subtask Progress Bars + Onboarding Round 7)
+Agent: Z.ai Code (cron webDevReview)
+Task: Assess project status, QA via agent-browser, then add tag search in command palette, subtask progress bars, and an onboarding tour.
+
+## Current project status description/assessment
+- TaskFlow is a stable Neo-Brutalist task manager with drag-to-reorder, subtasks, archiving, tags, command palette, dark mode, bulk select, detail drawer, stats view, tag filtering, CSV export, keyboard shortcuts, sorting, search, duplication, clear-completed, DONE stamp, progress bar, and accessibility pass.
+- QA at start of this round: dev server running, dashboard renders with 4 tasks, no page/console/hydration errors. Stable.
+- No bugs found; proceeded to implement tag search in the command palette, subtask progress bars, and an onboarding tour.
+
+## Current goals / completed modifications / verification results
+Goal: Enhance search to include tags + descriptions, add visual subtask progress bars on rows + drawer, and add a first-time-user onboarding tour.
+
+### 1. Tag + Description Search in Command Palette
+- **CommandPalette**: the task filter now matches against `title`, `description`, AND `tags` (any tag containing the query). Previously only title was searched.
+- **Tag chips in results**: task items in the palette now show up to 3 tag chips (`#tag`) below the title, so users can see why a result matched.
+- Verified: searching "design" returns the task with the `#design` tag + shows the tag chips in the result.
+
+### 2. Subtask Progress Bars
+- **TaskRow**: added a visual progress bar below the tags row when `subtaskCount > 0` — a thin (h-2) hard-bordered track with a yellow fill (width = done/total %), plus a percentage label or "✓ All done" when complete. Sits alongside the existing "N/M" checklist chip.
+- **TaskDetailDrawer**: the subtasks section header now shows a mini progress bar (w-20, h-2, yellow fill) next to the "N/M done" count.
+- Verified via VLM: the "Fix critical production bug" row shows a 50% yellow progress bar + 1/2 chip; the drawer shows 1/2 done with a progress bar.
+
+### 3. Onboarding Tour
+- **FeatureHints component** (`src/components/tasks/FeatureHints.tsx`): a 5-step brutalist modal tour that auto-appears on first dashboard visit (gated by `localStorage.taskflow_onboarding_seen`):
+  1. **Drag to Reorder** — grip handle + Manual sort.
+  2. **Tags & Filtering** — colored tags + click-to-filter.
+  3. **Keyboard Shortcuts** — ⌘K palette, N, /, E.
+  4. **Statistics** — chart icon + completion trends.
+  5. **Subtasks & Archiving** — detail drawer, subtasks, archive vs delete.
+- Each step has a colored icon tile, title, description, progress dots, Skip + Next/Get Started buttons. Yellow header shows "Welcome · N/5". Closing sets the localStorage flag so it won't reappear.
+- Added `<FeatureHints />` to the DashboardView.
+- Verified: tour auto-appears on first visit, navigates through all 5 steps, closes on "Get Started" or "Skip", flag persists across reloads.
+
+### Verification (agent-browser + VLM)
+- Lint: `bun run lint` → 0 errors / 0 warnings.
+- **Onboarding**: auto-appeared after clearing the flag → step 1 "Drag to Reorder" → Next → step 2 "Tags & Filtering" → clicked through all 5 → "Get Started" closes + sets flag. ✓
+- **Tag search**: command palette → search "design" → 1 result (task with #design tag) → tag chips visible in result. ✓
+- **Subtask progress bar on row**: VLM confirmed 50% yellow bar + 1/2 chip on "Fix critical production bug". ✓
+- **Subtask progress bar in drawer**: opened drawer → "1/2 done" + mini progress bar visible. ✓
+- Dark mode: dashboard renders correctly (htmlClass="dark", 4 rows). ✓
+- Mobile (390×844): footer pushed naturally (footerBottom = bodyH = 2247, no overlap). ✓
+- No page/console/hydration errors.
+
+## Unresolved issues or risks, and priority recommendations for the next phase
+- None blocking. All features verified working in both light and dark modes.
+- The onboarding tour only shows once per browser (localStorage flag); users can't manually re-trigger it yet.
+- The subtask progress bar on rows uses a max-width of 120px to avoid stretching on wide screens.
+
+### Priority recommendations for the next phase
+1. **Due-date notifications** — browser Notification API for tasks due today.
+2. **Recurring tasks** — repeat daily/weekly/monthly (new `recurrence` field + expansion logic).
+3. **Export stats** as an image/CSV.
+4. **Replay onboarding** — a "Help" / "Tour" button in the header to re-trigger the FeatureHints.
+5. **Task templates** — pre-filled task presets (e.g. "Bug fix", "Meeting prep").
+6. **Collaboration** — share a task/board via a read-only link.
+7. **Mobile drag-to-reorder** — touch sensor for dnd-kit on mobile.
