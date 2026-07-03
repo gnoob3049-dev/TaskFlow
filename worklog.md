@@ -204,3 +204,60 @@ Goal: Implement the priority recommendations from the previous worklog — keybo
 5. **Due-date notifications** — a browser Notification API integration for tasks due today.
 6. **Bulk select** — checkbox multi-select on task rows for bulk complete/delete/assign-priority.
 7. **Empty-state illustrations** — brutalist ASCII-art or sticker graphics for the empty board.
+
+---
+Task ID: 9 (Cron Review — Dark Mode + Bulk Select + Stats Round 2)
+Agent: Z.ai Code (cron webDevReview)
+Task: Assess project status, QA via agent-browser, then add dark mode, bulk select, priority distribution chart, and empty-state ASCII art.
+
+## Current project status description/assessment
+- TaskFlow is a stable Neo-Brutalist task manager (Next.js 16 + Tailwind v4 + shadcn/ui + Prisma/SQLite + JWT/bcryptjs).
+- Previous rounds delivered: full CRUD, auth, filters, search, sort, duplication, clear-completed, CSV export, keyboard shortcuts, DONE stamp, progress bar, due-date chips, accessibility pass.
+- QA at start of this round: dev server running, dashboard renders with 3 tasks, no page/console/hydration errors. Stable.
+
+## Current goals / completed modifications / verification results
+Goal: Implement the top recommendations from the previous worklog — dark mode, bulk select, priority distribution visualization, and brutalist empty-state art.
+
+### 1. Brutalist Dark Mode (full theme system)
+- **CSS refactor**: introduced `--line` (border color), `--shadow-ink` (shadow color), `--grid-dot` (background grid) tokens that flip between light/dark. All hardcoded `#000`/`#fff` in brutalist component classes (`.brutal-card`, `.brutal-btn`, `.brutal-input`, `.brutal-chip`, `.brutal-tag`, `.brutal-divider`, radix overrides) now use these tokens.
+- **Dark palette**: `--paper #0a0a0a` (near-black), `--ink #f4f3ee` (off-white), `--line #f4f3ee` (white borders), `--shadow-ink #f4f3ee` (white hard shadows on black — striking brutalist inversion), `--card #161616`, `--grid-dot rgba(255,255,255,0.06)`.
+- **next-themes integration**: `ThemeProvider` (attribute="class", defaultTheme="light", enableSystem=false) wrapping the app in `layout.tsx`. Removed the hardcoded `className="dark"` from `<html>`.
+- **ThemeToggle component**: a square flap button with Sun/Moon icons; uses the standard `mounted` guard to avoid hydration mismatch (eslint-suppressed the `set-state-in-effect` rule for this documented pattern). Added to all 4 headers (Landing, Login, Register, Dashboard).
+- **Color migration across all views/components**: `border-black`→`border-border`, `bg-white`→`bg-card`, `bg-black`→`bg-foreground`, `text-white`→`text-background` (for inverted bars that flip) / `text-white` (kept on blue/pink accent headers), `text-black`→`text-foreground` (on default bg) / `text-black` (kept on yellow accents), `text-neutral-*`→`text-muted-foreground`, `bg-neutral-*`→`bg-muted`.
+
+### 2. Bulk Select
+- **Hook**: added `bulkSetDone(ids, done)` and `bulkDelete(ids)` to `useTasks` — optimistic updates with parallel API calls + rollback on error.
+- **TaskRow**: added `selectMode`, `selected`, `onSelectToggle` props; renders a `.brutal-check` checkbox (custom appearance: 2px border, yellow fill + black checkmark when checked) when in select mode.
+- **DashboardView**: "Select" toggle button in toolbar (flips to "Exit" with `aria-pressed`); `selectedIds: Set<string>` state; "Select All (N)" bar; sticky yellow `BulkActionBar` (bottom-anchored) with Complete/Delete/Cancel buttons. `Esc` exits select mode.
+
+### 3. Priority Distribution Chart
+- **PriorityDistribution component**: a stacked horizontal bar chart showing active-task counts by priority (High=pink, Med=yellow, Low=blue segments with hard borders). Animated widths via framer-motion. Includes a legend with counts. Sits below the progress bar in the summary section. `SummaryCards` now accepts a `tasks` prop to feed it.
+
+### 4. Empty-State ASCII Art
+- **Brutalist ASCII boxes**: the `EmptyState` component now renders a `<pre>` block with box-drawing characters (┌─┐│└─┘ + ▓/░ fill blocks) — different art for "No Matching Tasks" vs "Board Is Empty". Uses `text-foreground/40` for subtle contrast.
+
+### Verification (agent-browser + VLM)
+- Lint: `bun run lint` → 0 errors / 0 warnings.
+- Light mode default: html class="light", bg `rgb(244,243,238)`, text `rgb(0,0,0)`. ✓
+- Dark mode toggle: html class="dark", bg `rgb(10,10,10)`, text `rgb(244,243,238)`, card `#161616`, line `#f4f3ee`. ✓
+- VLM confirmed dark mode: near-black bg, off-white text, white borders, white hard shadows, accents pop, still Neo-Brutalist. ✓
+- VLM confirmed dark dashboard: stat cards, progress bar, priority breakdown chart, task rows, SELECT/EXPORT buttons all visible. ✓
+- Bulk select: Select button → select mode with checkboxes → "Select All (3)" → 3 checkboxes checked → sticky yellow bulk bar with "3 SELECTED" → Complete → 3 PUT 200s → all tasks done, select mode exited. ✓
+- Priority distribution: "PRIORITY BREAKDOWN" visible with stacked bar segments. ✓
+- Empty state: ASCII art `<pre>` present in DOM, "NO MATCHING TASKS" text shown when filtering Active on all-done board. ✓
+- Mobile (390×844): footer pushed naturally (footerBottom = bodyH = 1877, no overlap). ✓
+- No page errors; no console errors; no hydration warnings.
+
+## Unresolved issues or risks, and priority recommendations for the next phase
+- None blocking. All features verified working in both light and dark modes.
+- The CSV export download can't be captured by agent-browser (blob URL), but the toast fires and the logic is straightforward.
+- Dark mode persists across reloads via next-themes localStorage. The `mounted` guard in ThemeToggle prevents hydration mismatch (standard pattern).
+
+### Priority recommendations for the next phase
+1. **Drag-to-reorder** tasks (dnd-kit installed) with a persisted `order` field.
+2. **Subtasks** — `parentId` relation for checklist breakdowns.
+3. **Task detail drawer** — full-page view with history/notes.
+4. **Due-date notifications** — browser Notification API for tasks due today.
+5. **Command palette** (Cmd+K) for quick task search/creation/navigation.
+6. **Task tags/labels** — user-defined colored labels beyond priority.
+7. **Statistics page** — a dedicated analytics view with charts (completion rate over time, productivity streaks).

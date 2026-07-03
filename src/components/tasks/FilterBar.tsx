@@ -61,7 +61,7 @@ function FilterGroup({
 }) {
   return (
     <div className="flex flex-wrap items-center gap-2">
-      <span className="font-display text-[11px] uppercase tracking-[0.2em] text-black">
+      <span className="font-display text-[11px] uppercase tracking-[0.2em] text-foreground">
         {label}
       </span>
       <div className="flex flex-wrap items-center gap-2">

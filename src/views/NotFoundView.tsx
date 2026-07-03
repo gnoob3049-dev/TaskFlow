@@ -21,7 +21,7 @@ export function NotFoundView() {
         transition={{ duration: 0.3 }}
       >
         <BrutalCard className="w-full max-w-lg overflow-hidden p-0 text-center">
-          <div className="border-b-2 border-black bg-[var(--pink)] px-6 py-4">
+          <div className="border-b-2 border-border bg-[var(--pink)] px-6 py-4">
             <span className="font-display text-sm uppercase tracking-[0.25em] text-white">
               Error 404
             </span>
@@ -33,7 +33,7 @@ export function NotFoundView() {
             <h2 className="mt-4 font-display text-2xl uppercase tracking-tight">
               Page Not Found
             </h2>
-            <p className="mx-auto mt-3 max-w-sm text-sm font-medium text-neutral-600">
+            <p className="mx-auto mt-3 max-w-sm text-sm font-medium text-muted-foreground">
               The page you&rsquo;re looking for doesn&rsquo;t exist or has been
               moved. Let&rsquo;s get you back on track.
             </p>

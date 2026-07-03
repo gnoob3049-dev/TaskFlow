@@ -10,6 +10,7 @@ import {
   BrutalButton,
   BrutalHeading,
 } from "@/components/brutalist";
+import { ThemeToggle } from "@/components/brutalist/ThemeToggle";
 import { useAuth } from "@/context/AuthContext";
 import { useNav } from "@/context/NavContext";
 
@@ -48,7 +49,7 @@ export function RegisterView() {
 
   return (
     <BrutalBackground className="flex min-h-screen flex-col">
-      <header className="border-b-2 border-black bg-white">
+      <header className="border-b-2 border-border bg-card">
         <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3 sm:px-8">
           <button
             type="button"
@@ -59,7 +60,8 @@ export function RegisterView() {
             <ArrowLeft className="size-4" />
           </button>
           <div className="flex items-center gap-2">
-            <span className="flex size-7 items-center justify-center border-2 border-black bg-[var(--yellow)] font-display text-sm">
+            <ThemeToggle />
+            <span className="flex size-7 items-center justify-center border-2 border-border bg-[var(--yellow)] font-display text-sm">
               T
             </span>
             <span className="font-display text-base uppercase tracking-tight">
@@ -77,7 +79,7 @@ export function RegisterView() {
           className="w-full max-w-md"
         >
           <BrutalCard className="overflow-hidden">
-            <div className="border-b-2 border-black bg-[var(--blue)] px-6 py-5 text-white">
+            <div className="border-b-2 border-border bg-[var(--blue)] px-6 py-5 text-white">
               <p className="text-[11px] font-bold uppercase tracking-[0.25em] text-white/80">
                 Create account
               </p>
@@ -138,12 +140,12 @@ export function RegisterView() {
             <BrutalDivider />
 
             <div className="p-6 text-center">
-              <p className="text-sm font-medium text-neutral-600">
+              <p className="text-sm font-medium text-muted-foreground">
                 Already have an account?{" "}
                 <button
                   type="button"
                   onClick={() => navigate("login")}
-                  className="font-display uppercase tracking-tight text-black underline decoration-[var(--blue)] decoration-2 underline-offset-4 hover:text-[var(--blue)]"
+                  className="font-display uppercase tracking-tight text-foreground underline decoration-[var(--blue)] decoration-2 underline-offset-4 hover:text-[var(--blue)]"
                 >
                   Login
                 </button>
@@ -153,7 +155,7 @@ export function RegisterView() {
         </motion.div>
       </main>
 
-      <footer className="mt-auto border-t-2 border-black bg-black px-4 py-4 text-white">
+      <footer className="mt-auto border-t-2 border-border bg-foreground px-4 py-4 text-white">
         <div className="mx-auto max-w-6xl text-center text-[11px] font-bold uppercase tracking-[0.2em]">
           TaskFlow
         </div>
@@ -171,7 +173,7 @@ function AuthField({
 }) {
   return (
     <label className="flex flex-col gap-1.5">
-      <span className="font-display text-[11px] uppercase tracking-[0.2em] text-black">
+      <span className="font-display text-[11px] uppercase tracking-[0.2em] text-foreground">
         {label}
       </span>
       {children}

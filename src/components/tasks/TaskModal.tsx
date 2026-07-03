@@ -91,10 +91,10 @@ export function TaskModal({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
-        className="brutal-card max-w-lg gap-0 rounded-none border-2 border-black p-0"
+        className="brutal-card max-w-lg gap-0 rounded-none border-2 border-border p-0"
         showCloseButton
       >
-        <DialogHeader className="border-b-2 border-black bg-[var(--yellow)] px-5 py-4">
+        <DialogHeader className="border-b-2 border-border bg-[var(--yellow)] px-5 py-4">
           <DialogTitle className="font-display text-xl uppercase tracking-tight text-black">
             {isEdit ? "Edit Task" : "New Task"}
           </DialogTitle>
@@ -143,7 +143,7 @@ export function TaskModal({
                 <SelectTrigger className="brutal-input h-11 w-full px-3 text-sm font-bold uppercase tracking-wider shadow-brutal-sm">
                   <SelectValue />
                 </SelectTrigger>
-                <SelectContent className="rounded-none border-2 border-black shadow-brutal-lg">
+                <SelectContent className="rounded-none border-2 border-border shadow-brutal-lg">
                   {PRIORITIES.map((p) => (
                     <SelectItem
                       key={p}
@@ -201,7 +201,7 @@ function Field({
       <span
         className={cn(
           "font-display text-[11px] uppercase tracking-[0.2em]",
-          "text-black"
+          "text-foreground"
         )}
       >
         {label}

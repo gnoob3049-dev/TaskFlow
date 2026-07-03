@@ -21,7 +21,7 @@ export function ProgressBar({
   return (
     <div
       className={cn(
-        "relative h-7 w-full border-2 border-black bg-white shadow-brutal-xs",
+        "relative h-7 w-full border-2 border-border bg-card shadow-brutal-xs",
         className
       )}
       role="progressbar"

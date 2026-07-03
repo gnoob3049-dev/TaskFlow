@@ -60,11 +60,11 @@ function BootScreen() {
   return (
     <BrutalBackground className="flex min-h-screen flex-col items-center justify-center gap-6 px-4">
       <BrutalCard className="flex flex-col items-center gap-6 px-10 py-12">
-        <span className="flex size-12 items-center justify-center border-2 border-black bg-[var(--yellow)] font-display text-2xl">
+        <span className="flex size-12 items-center justify-center border-2 border-border bg-[var(--yellow)] font-display text-2xl">
           T
         </span>
         <BrutalLoader bars={5} />
-        <p className="font-display text-[11px] uppercase tracking-[0.3em] text-black">
+        <p className="font-display text-[11px] uppercase tracking-[0.3em] text-foreground">
           Loading board…
         </p>
       </BrutalCard>

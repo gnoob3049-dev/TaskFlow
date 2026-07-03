@@ -50,7 +50,7 @@ function dueInfo(iso: string | null): {
     return { label: `Overdue · ${dateStr}`, chipClass: "bg-[var(--pink)] text-white", overdue: true };
   if (diffDays <= 3)
     return { label: `${dateStr}`, chipClass: "bg-[var(--blue)] text-white", overdue: false };
-  return { label: `${dateStr}`, chipClass: "bg-white text-black", overdue: false };
+  return { label: `${dateStr}`, chipClass: "bg-card text-foreground", overdue: false };
 }
 
 export function TaskRow({
@@ -59,12 +59,18 @@ export function TaskRow({
   onEdit,
   onDelete,
   onDuplicate,
+  selectMode = false,
+  selected = false,
+  onSelectToggle,
 }: {
   task: Task;
   onToggle: () => void;
   onEdit: () => void;
   onDelete: () => void;
   onDuplicate: () => void;
+  selectMode?: boolean;
+  selected?: boolean;
+  onSelectToggle?: () => void;
 }) {
   const ps = priorityStyles[task.priority];
   const due = dueInfo(task.dueDate);
@@ -89,7 +95,7 @@ export function TaskRow({
       transition={{ duration: 0.16, ease: [0.2, 0.6, 0.2, 1] }}
       className={cn(
         "brutal-card brutal-press relative flex items-start gap-3 p-3 sm:items-center sm:gap-4 sm:p-4",
-        task.done && "bg-neutral-100",
+        task.done && "bg-muted",
         due?.overdue && !task.done && "border-l-[6px] border-l-[var(--pink)]"
       )}
     >
@@ -104,6 +110,17 @@ export function TaskRow({
         </div>
       )}
 
+      {/* Selection checkbox (only in select mode) */}
+      {selectMode && (
+        <input
+          type="checkbox"
+          checked={selected}
+          onChange={onSelectToggle}
+          aria-label={`Select ${task.title}`}
+          className="brutal-check mt-0.5 sm:mt-0"
+        />
+      )}
+
       {/* Done toggle — a hard-shadow checkbox square */}
       <button
         type="button"
@@ -111,8 +128,8 @@ export function TaskRow({
         aria-pressed={task.done}
         aria-label={task.done ? "Mark as active" : "Mark as complete"}
         className={cn(
-          "mt-0.5 flex size-9 shrink-0 items-center justify-center border-2 border-black shadow-brutal-xs transition-colors sm:mt-0",
-          task.done ? "bg-[var(--yellow)]" : "bg-white hover:bg-neutral-100"
+          "mt-0.5 flex size-9 shrink-0 items-center justify-center border-2 border-border shadow-brutal-xs transition-colors sm:mt-0",
+          task.done ? "bg-[var(--yellow)]" : "bg-card hover:bg-muted"
         )}
       >
         {task.done && <Check className="size-5" strokeWidth={3} />}
@@ -124,7 +141,7 @@ export function TaskRow({
           <span
             className={cn(
               "font-display text-base uppercase tracking-tight sm:text-lg",
-              task.done ? "text-neutral-400 line-through" : "text-black"
+              task.done ? "text-muted-foreground line-through" : "text-foreground"
             )}
           >
             {task.title}
@@ -149,7 +166,7 @@ export function TaskRow({
           <p
             className={cn(
               "mt-1.5 line-clamp-2 text-sm font-medium",
-              task.done ? "text-neutral-400" : "text-neutral-600"
+              task.done ? "text-muted-foreground" : "text-muted-foreground"
             )}
           >
             {task.description}

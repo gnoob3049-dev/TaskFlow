@@ -9,6 +9,7 @@
    black ink/borders/shadows, vivid yellow + electric blue +
    neon pink accents. Thick borders, sharp corners, hard offset
    shadows, snappy press interactions.
+   Supports a brutalist DARK mode (black paper, white ink).
    ============================================================ */
 
 @theme inline {
@@ -48,6 +49,7 @@
   --color-card: var(--card);
   --color-ink: var(--ink);
   --color-paper: var(--paper);
+  --color-line: var(--line);
   --color-yellow: var(--yellow);
   --color-blue: var(--blue);
   --color-pink: var(--pink);
@@ -59,13 +61,17 @@
 }
 
 :root {
-  /* ---- Brutalist palette ---- */
+  /* ---- Brutalist palette (LIGHT) ---- */
   --paper: #f4f3ee; /* page background, warm off-white */
-  --ink: #000000; /* absolute black for text/borders/shadows */
+  --ink: #000000; /* absolute black for text */
+  --line: #000000; /* borders */
+  --shadow-ink: #000000; /* hard shadow color */
+  --card: #ffffff; /* card surface */
+  --grid-dot: rgba(0, 0, 0, 0.08); /* dot-grid background */
   --yellow: #ffe500; /* primary accent */
   --blue: #3b5bff; /* secondary accent */
   --pink: #ff2e63; /* destructive / high-priority accent */
-  --mint: #00d4a0; /* success / completed accent (used sparingly) */
+  --mint: #00d4a0; /* success / completed accent */
 
   /* ---- shadcn tokens mapped to brutalist values ---- */
   --radius: 0px;
@@ -102,33 +108,52 @@
   --sidebar-ring: #000000;
 
   /* ---- Hard shadow scale (solid, offset, no blur) ---- */
-  --shadow-brutal-xs: 2px 2px 0 #000;
-  --shadow-brutal-sm: 3px 3px 0 #000;
-  --shadow-brutal: 4px 4px 0 #000;
-  --shadow-brutal-lg: 6px 6px 0 #000;
-  --shadow-brutal-xl: 8px 8px 0 #000;
+  --shadow-brutal-xs: 2px 2px 0 var(--shadow-ink);
+  --shadow-brutal-sm: 3px 3px 0 var(--shadow-ink);
+  --shadow-brutal: 4px 4px 0 var(--shadow-ink);
+  --shadow-brutal-lg: 6px 6px 0 var(--shadow-ink);
+  --shadow-brutal-xl: 8px 8px 0 var(--shadow-ink);
+
+  color-scheme: light;
 }
 
 .dark {
-  /* Brutalism is intentionally light-first; keep tokens identical. */
-  --background: #f4f3ee;
-  --foreground: #000000;
-  --card: #ffffff;
-  --card-foreground: #000000;
-  --popover: #ffffff;
-  --popover-foreground: #000000;
+  /* ---- Brutalist palette (DARK) — black paper, white ink ---- */
+  --paper: #0a0a0a;
+  --ink: #f4f3ee;
+  --line: #f4f3ee;
+  --shadow-ink: #f4f3ee;
+  --card: #161616;
+  --grid-dot: rgba(255, 255, 255, 0.06);
+  --yellow: #ffe500;
+  --blue: #3b5bff;
+  --pink: #ff2e63;
+  --mint: #00d4a0;
+
+  --background: #0a0a0a;
+  --foreground: #f4f3ee;
+  --card: #161616;
+  --card-foreground: #f4f3ee;
+  --popover: #161616;
+  --popover-foreground: #f4f3ee;
   --primary: #ffe500;
   --primary-foreground: #000000;
-  --secondary: #ffffff;
-  --secondary-foreground: #000000;
-  --muted: #ecebe4;
-  --muted-foreground: #525252;
+  --secondary: #1f1f1f;
+  --secondary-foreground: #f4f3ee;
+  --muted: #1f1f1f;
+  --muted-foreground: #9a9a9a;
   --accent: #3b5bff;
   --accent-foreground: #ffffff;
   --destructive: #ff2e63;
-  --border: #000000;
-  --input: #000000;
-  --ring: #000000;
+  --border: #f4f3ee;
+  --input: #f4f3ee;
+  --ring: #f4f3ee;
+  --sidebar: #161616;
+  --sidebar-foreground: #f4f3ee;
+  --sidebar-border: #f4f3ee;
+  --sidebar-ring: #f4f3ee;
+
+  color-scheme: dark;
 }
 
 @layer base {
@@ -151,17 +176,17 @@
     background: var(--yellow);
     color: #000;
   }
-  /* Brutalist scrollbars: black bar on paper */
+  /* Brutalist scrollbars */
   ::-webkit-scrollbar {
     width: 12px;
     height: 12px;
   }
   ::-webkit-scrollbar-track {
     background: var(--paper);
-    border-left: 2px solid #000;
+    border-left: 2px solid var(--line);
   }
   ::-webkit-scrollbar-thumb {
-    background: #000;
+    background: var(--line);
     border: 3px solid var(--paper);
   }
   ::-webkit-scrollbar-thumb:hover {
@@ -179,11 +204,11 @@
 }
 
 @layer components {
-  /* ---- Page background: off-white + subtle black dot grid ---- */
+  /* ---- Page background: paper + subtle dot grid ---- */
   .brutal-bg {
     background-color: var(--paper);
     background-image: radial-gradient(
-      rgba(0, 0, 0, 0.08) 1px,
+      var(--grid-dot) 1px,
       transparent 1px
     );
     background-size: 22px 22px;
@@ -192,8 +217,8 @@
 
   /* ---- Card / index-card surface ---- */
   .brutal-card {
-    background: #fff;
-    border: 2px solid #000;
+    background: var(--card);
+    border: 2px solid var(--line);
     border-radius: 0;
     box-shadow: var(--shadow-brutal);
   }
@@ -211,7 +236,7 @@
   }
   .brutal-press:active {
     transform: translate(4px, 4px);
-    box-shadow: 0 0 0 #000;
+    box-shadow: 0 0 0 var(--shadow-ink);
   }
 
   /* ---- Button ---- */
@@ -221,9 +246,9 @@
     align-items: center;
     justify-content: center;
     gap: 0.5rem;
-    background: #fff;
-    color: #000;
-    border: 2px solid #000;
+    background: var(--card);
+    color: var(--ink);
+    border: 2px solid var(--line);
     border-radius: 0;
     box-shadow: var(--shadow-brutal);
     font-family: var(--font-space-grotesk), sans-serif;
@@ -244,13 +269,13 @@
   }
   .brutal-btn:active {
     transform: translate(4px, 4px);
-    box-shadow: 0 0 0 #000;
+    box-shadow: 0 0 0 var(--shadow-ink);
   }
   .brutal-btn:disabled {
     opacity: 0.45;
     cursor: not-allowed;
     transform: translate(4px, 4px);
-    box-shadow: 0 0 0 #000;
+    box-shadow: 0 0 0 var(--shadow-ink);
   }
 
   .brutal-btn-primary {
@@ -275,30 +300,30 @@
     background: #e51f4f;
   }
   .brutal-btn-ink {
-    background: #000;
-    color: #fff;
+    background: var(--ink);
+    color: var(--paper);
   }
   .brutal-btn-ink:hover {
-    background: #1a1a1a;
+    opacity: 0.85;
   }
 
   /* ---- Input / textarea ---- */
   .brutal-input {
-    background: #fff;
-    color: #000;
-    border: 2px solid #000;
+    background: var(--card);
+    color: var(--ink);
+    border: 2px solid var(--line);
     border-radius: 0;
     box-shadow: var(--shadow-brutal-sm);
     font-family: var(--font-space-grotesk), sans-serif;
     font-weight: 500;
-    caret-color: #000;
+    caret-color: var(--ink);
     transition:
       transform 90ms cubic-bezier(0.3, 0, 0.2, 1),
       box-shadow 90ms cubic-bezier(0.3, 0, 0.2, 1);
     outline: none;
   }
   .brutal-input::placeholder {
-    color: #8a8a8a;
+    color: var(--muted-foreground);
     font-weight: 400;
   }
   .brutal-input:focus {
@@ -311,7 +336,7 @@
     display: inline-flex;
     align-items: center;
     gap: 0.35rem;
-    border: 2px solid #000;
+    border: 2px solid var(--line);
     border-radius: 0;
     font-weight: 700;
     text-transform: uppercase;
@@ -321,20 +346,20 @@
     line-height: 1.4;
   }
 
-  /* ---- Divider: thick black rule ---- */
+  /* ---- Divider: thick rule ---- */
   .brutal-divider {
     height: 2px;
     width: 100%;
-    background: #000;
+    background: var(--line);
     border: 0;
   }
 
   /* ---- Filter chip (pressable) ---- */
   .brutal-chip {
-    border: 2px solid #000;
+    border: 2px solid var(--line);
     border-radius: 0;
-    background: #fff;
-    color: #000;
+    background: var(--card);
+    color: var(--ink);
     font-weight: 700;
     text-transform: uppercase;
     letter-spacing: 0.06em;
@@ -345,7 +370,7 @@
       color 90ms ease;
   }
   .brutal-chip:hover {
-    background: #ecebe4;
+    background: var(--muted);
   }
   .brutal-chip[data-active="true"] {
     background: var(--yellow);
@@ -384,17 +409,17 @@
 /* ---- Brutalist toast override (radix Toast root) ---- */
 [data-radix-toast-root] {
   border-radius: 0 !important;
-  border: 2px solid #000 !important;
+  border: 2px solid var(--line) !important;
   box-shadow: var(--shadow-brutal) !important;
-  background: #fff !important;
-  color: #000 !important;
+  background: var(--card) !important;
+  color: var(--ink) !important;
   font-family: var(--font-space-grotesk), sans-serif !important;
 }
 [data-radix-toast-root][data-variant="destructive"],
 [data-radix-toast-root].destructive {
   background: var(--pink) !important;
   color: #fff !important;
-  border-color: #000 !important;
+  border-color: var(--line) !important;
 }
 [data-radix-toast-root] [data-radix-toast-title] {
   font-weight: 800;
@@ -413,9 +438,10 @@
 [data-radix-dialog-content],
 [data-slot="alert-dialog-content"] {
   border-radius: 0 !important;
-  border: 2px solid #000 !important;
+  border: 2px solid var(--line) !important;
   box-shadow: var(--shadow-brutal-lg) !important;
-  background: #fff !important;
+  background: var(--card) !important;
+  color: var(--ink) !important;
 }
 [data-radix-select-item] {
   border-radius: 0 !important;
@@ -426,15 +452,15 @@
 [data-radix-select-item][data-highlighted] {
   background: var(--yellow) !important;
   color: #000 !important;
-  outline: 2px solid #000 !important;
+  outline: 2px solid var(--line) !important;
 }
 [data-slot="select-trigger"] {
   border-radius: 0 !important;
 }
 [data-slot="dialog-overlay"],
 [data-slot="alert-dialog-overlay"] {
-  background: rgba(0, 0, 0, 0.55) !important;
-  backdrop-filter: blur(1px);
+  background: rgba(0, 0, 0, 0.6) !important;
+  backdrop-filter: blur(2px);
 }
 
 /* ---- Animations ---- */
@@ -514,6 +540,21 @@
   animation: brutal-pop 0.22s cubic-bezier(0.2, 0.7, 0.2, 1) forwards;
 }
 
+/* ---- Slide-down for panels ---- */
+@keyframes brutal-slide-down {
+  0% {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+.animate-brutal-slide-down {
+  animation: brutal-slide-down 0.2s cubic-bezier(0.2, 0.7, 0.2, 1) forwards;
+}
+
 /* ---- Marquee pause on hover ---- */
 .marquee-pause:hover .animate-brutal-marquee {
   animation-play-state: paused;
@@ -539,14 +580,45 @@ a:focus-visible,
   min-width: 1.4rem;
   height: 1.4rem;
   padding: 0 0.35rem;
-  border: 2px solid #000;
+  border: 2px solid var(--line);
   border-bottom-width: 3px;
-  background: #fff;
-  color: #000;
+  background: var(--card);
+  color: var(--ink);
   font-family: var(--font-space-grotesk), sans-serif;
   font-weight: 700;
   font-size: 0.7rem;
   line-height: 1;
   border-radius: 0;
-  box-shadow: 1px 1px 0 #000;
+  box-shadow: 1px 1px 0 var(--shadow-ink);
+}
+
+/* ---- Bulk-select checkbox styling ---- */
+.brutal-check {
+  appearance: none;
+  -webkit-appearance: none;
+  width: 1.25rem;
+  height: 1.25rem;
+  border: 2px solid var(--line);
+  background: var(--card);
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  transition: background-color 90ms ease;
+}
+.brutal-check:checked {
+  background: var(--yellow);
+}
+.brutal-check:checked::after {
+  content: "";
+  width: 0.4rem;
+  height: 0.7rem;
+  border: solid #000;
+  border-width: 0 3px 3px 0;
+  transform: rotate(45deg) translate(-1px, -1px);
+}
+.brutal-check:focus-visible {
+  outline: 3px solid var(--blue);
+  outline-offset: 2px;
 }

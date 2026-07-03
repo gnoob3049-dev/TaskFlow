@@ -22,14 +22,14 @@ export function BrutalMarquee({
         ? "bg-[var(--blue)] text-white"
         : accent === "pink"
           ? "bg-[var(--pink)] text-white"
-          : "bg-black text-white";
+          : "bg-foreground text-background";
 
   const loop = [...items, ...items];
 
   return (
     <div
       className={cn(
-        "marquee-pause w-full overflow-hidden border-y-2 border-black py-2",
+        "marquee-pause w-full overflow-hidden border-y-2 border-border py-2",
         bg,
         className
       )}

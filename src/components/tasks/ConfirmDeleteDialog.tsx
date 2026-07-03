@@ -25,8 +25,8 @@ export function ConfirmDeleteDialog({
 }) {
   return (
     <AlertDialog open={open} onOpenChange={onOpenChange}>
-      <AlertDialogContent className="brutal-card max-w-md rounded-none border-2 border-black p-0">
-        <AlertDialogHeader className="border-b-2 border-black bg-[var(--pink)] px-5 py-4">
+      <AlertDialogContent className="brutal-card max-w-md rounded-none border-2 border-border p-0">
+        <AlertDialogHeader className="border-b-2 border-border bg-[var(--pink)] px-5 py-4">
           <AlertDialogTitle className="font-display text-xl uppercase tracking-tight text-white">
             Delete Task?
           </AlertDialogTitle>
@@ -35,15 +35,15 @@ export function ConfirmDeleteDialog({
           </AlertDialogDescription>
         </AlertDialogHeader>
         <div className="px-5 py-5">
-          <p className="text-sm font-medium text-black">
+          <p className="text-sm font-medium text-foreground">
             You are about to delete{" "}
-            <span className="font-display uppercase text-black">
+            <span className="font-display uppercase text-foreground">
               &ldquo;{title}&rdquo;
             </span>
             .
           </p>
         </div>
-        <AlertDialogFooter className="flex items-center justify-end gap-3 border-t-2 border-black px-5 py-4">
+        <AlertDialogFooter className="flex items-center justify-end gap-3 border-t-2 border-border px-5 py-4">
           <AlertDialogCancel asChild>
             <BrutalButton type="button" variant="default" size="md">
               Cancel

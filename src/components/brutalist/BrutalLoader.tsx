@@ -22,7 +22,7 @@ export function BrutalLoader({
       {Array.from({ length: bars }).map((_, i) => (
         <span
           key={i}
-          className="block w-3 bg-black"
+          className="block w-3 bg-foreground"
           style={{
             height: 28,
             transformOrigin: "bottom",

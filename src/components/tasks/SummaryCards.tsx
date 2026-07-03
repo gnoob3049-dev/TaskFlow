@@ -3,12 +3,15 @@
 import { motion } from "framer-motion";
 import { BrutalCounter, ProgressBar } from "@/components/brutalist";
 import { AlertTriangle } from "lucide-react";
+import { PriorityDistribution } from "@/components/tasks/PriorityDistribution";
+import type { Task } from "@/lib/types";
 
 interface SummaryCardsProps {
   total: number;
   active: number;
   completed: number;
   overdue: number;
+  tasks: Task[];
 }
 
 export function SummaryCards({
@@ -16,6 +19,7 @@ export function SummaryCards({
   active,
   completed,
   overdue,
+  tasks,
 }: SummaryCardsProps) {
   const pct = total === 0 ? 0 : Math.round((completed / total) * 100);
 
@@ -54,15 +58,15 @@ export function SummaryCards({
       >
         <div className="flex-1">
           <div className="mb-1.5 flex items-center justify-between">
-            <span className="font-display text-[11px] uppercase tracking-[0.2em] text-black">
+            <span className="font-display text-[11px] uppercase tracking-[0.2em] text-foreground">
               Completion
             </span>
-            <span className="font-display text-sm text-black">{pct}%</span>
+            <span className="font-display text-sm text-foreground">{pct}%</span>
           </div>
           <ProgressBar value={completed} total={total} />
         </div>
         {overdue > 0 && (
-          <div className="flex shrink-0 items-center gap-2 border-2 border-black bg-[var(--pink)] px-3 py-2 text-white shadow-brutal-xs">
+          <div className="flex shrink-0 items-center gap-2 border-2 border-border bg-[var(--pink)] px-3 py-2 text-white shadow-brutal-xs">
             <AlertTriangle className="size-4" strokeWidth={2.5} />
             <span className="font-display text-xs uppercase tracking-wider">
               {overdue} Overdue
@@ -70,6 +74,9 @@ export function SummaryCards({
           </div>
         )}
       </motion.div>
+
+      {/* Priority distribution chart */}
+      <PriorityDistribution tasks={tasks} />
     </div>
   );
 }
@@ -95,10 +102,10 @@ function SummaryCard({
     >
       <BrutalCounter value={value} accent={accent} className="h-full" />
       <div className="mt-2 flex items-center justify-between px-1">
-        <span className="font-display text-xs uppercase tracking-[0.2em] text-black">
+        <span className="font-display text-xs uppercase tracking-[0.2em] text-foreground">
           {label}
         </span>
-        <span className="text-[11px] font-semibold uppercase tracking-widest text-neutral-500">
+        <span className="text-[11px] font-semibold uppercase tracking-widest text-muted-foreground">
           {suffix}
         </span>
       </div>

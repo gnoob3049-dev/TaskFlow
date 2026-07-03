@@ -10,6 +10,7 @@ import {
   BrutalHeading,
   BrutalMarquee,
 } from "@/components/brutalist";
+import { ThemeToggle } from "@/components/brutalist/ThemeToggle";
 import { useNav } from "@/context/NavContext";
 
 export function LandingView() {
@@ -18,10 +19,10 @@ export function LandingView() {
   return (
     <BrutalBackground className="flex min-h-screen flex-col">
       {/* Header */}
-      <header className="border-b-2 border-black bg-white">
+      <header className="border-b-2 border-border bg-card">
         <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3 sm:px-8">
           <div className="flex items-center gap-2">
-            <span className="flex size-8 items-center justify-center border-2 border-black bg-[var(--yellow)] font-display text-lg">
+            <span className="flex size-8 items-center justify-center border-2 border-border bg-[var(--yellow)] font-display text-lg">
               T
             </span>
             <span className="font-display text-lg uppercase tracking-tight">
@@ -29,6 +30,7 @@ export function LandingView() {
             </span>
           </div>
           <div className="flex items-center gap-2">
+            <ThemeToggle />
             <BrutalButton size="sm" onClick={() => navigate("login")}>
               Login
             </BrutalButton>
@@ -59,7 +61,7 @@ export function LandingView() {
               initial={{ opacity: 0, y: 10 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: 0.05 }}
-              className="mb-5 inline-flex items-center gap-2 border-2 border-black bg-white px-3 py-1 shadow-brutal-xs"
+              className="mb-5 inline-flex items-center gap-2 border-2 border-border bg-card px-3 py-1 shadow-brutal-xs"
             >
               <span className="size-2 bg-[var(--pink)]" />
               <span className="text-[11px] font-bold uppercase tracking-[0.2em]">
@@ -87,7 +89,7 @@ export function LandingView() {
               initial={{ opacity: 0, y: 8 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: 0.5, duration: 0.3 }}
-              className="mx-auto mt-6 max-w-2xl text-base font-medium text-neutral-700 sm:text-lg"
+              className="mx-auto mt-6 max-w-2xl text-base font-medium text-muted-foreground sm:text-lg"
             >
               A no-nonsense task manager with thick borders, hard shadows, and
               tactile interactions. Create, track, and ship your tasks — fast.
@@ -127,7 +129,7 @@ export function LandingView() {
             className="mt-14"
           >
             <BrutalCard className="overflow-hidden">
-              <div className="flex items-center justify-between border-b-2 border-black bg-black px-5 py-3 text-white">
+              <div className="flex items-center justify-between border-b-2 border-border bg-foreground px-5 py-3 text-background">
                 <span className="font-display text-sm uppercase tracking-[0.2em]">
                   ▸ Demo Board
                 </span>
@@ -143,7 +145,7 @@ export function LandingView() {
                 ].map((row) => (
                   <div key={row.n} className="brutal-press cursor-default p-5">
                     <div className="flex items-center justify-between">
-                      <span className="font-display text-2xl text-neutral-300">
+                      <span className="font-display text-2xl text-muted-foreground">
                         {row.n}
                       </span>
                       <span className={`brutal-tag ${row.tagClass}`}>
@@ -153,7 +155,7 @@ export function LandingView() {
                     <h3 className="mt-3 font-display text-lg uppercase tracking-tight">
                       {row.t}
                     </h3>
-                    <p className="mt-1 text-sm font-medium text-neutral-600">
+                    <p className="mt-1 text-sm font-medium text-muted-foreground">
                       {row.d}
                     </p>
                   </div>
@@ -193,7 +195,7 @@ export function LandingView() {
                   : f.accent === "blue"
                     ? "bg-[var(--blue)]"
                     : "bg-[var(--pink)]";
-              const fg = f.accent === "yellow" ? "text-black" : "text-white";
+              const fg = f.accent === "yellow" ? "text-black" : "text-background";
               return (
                 <motion.div
                   key={f.t}
@@ -203,14 +205,14 @@ export function LandingView() {
                 >
                   <BrutalCard pressable className="h-full p-5">
                     <div
-                      className={`mb-4 flex size-12 items-center justify-center border-2 border-black ${bg} ${fg}`}
+                      className={`mb-4 flex size-12 items-center justify-center border-2 border-border ${bg} ${fg}`}
                     >
                       <Icon className="size-6" strokeWidth={2.5} />
                     </div>
                     <h3 className="font-display text-xl uppercase tracking-tight">
                       {f.t}
                     </h3>
-                    <p className="mt-2 text-sm font-medium text-neutral-600">
+                    <p className="mt-2 text-sm font-medium text-muted-foreground">
                       {f.d}
                     </p>
                   </BrutalCard>
@@ -221,7 +223,7 @@ export function LandingView() {
         </div>
       </main>
 
-      <footer className="mt-auto border-t-2 border-black bg-black px-4 py-4 text-white sm:px-8">
+      <footer className="mt-auto border-t-2 border-border bg-foreground px-4 py-4 text-background sm:px-8">
         <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-2 text-[11px] font-bold uppercase tracking-[0.2em] sm:flex-row">
           <span>TaskFlow · Brutalist Task Board</span>
           <span className="text-[var(--yellow)]">Built to ship.</span>

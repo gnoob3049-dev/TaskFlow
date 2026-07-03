@@ -25,7 +25,7 @@ const options: { value: SortKey; label: string }[] = [
 export function SortBar({ value, onChange }: SortBarProps) {
   return (
     <div className="flex flex-wrap items-center gap-2">
-      <span className="font-display text-[11px] uppercase tracking-[0.2em] text-black">
+      <span className="font-display text-[11px] uppercase tracking-[0.2em] text-foreground">
         Sort
       </span>
       <div className="flex flex-wrap items-center gap-2">

@@ -10,6 +10,7 @@ import {
   BrutalButton,
   BrutalHeading,
 } from "@/components/brutalist";
+import { ThemeToggle } from "@/components/brutalist/ThemeToggle";
 import { useAuth } from "@/context/AuthContext";
 import { useNav } from "@/context/NavContext";
 
@@ -42,7 +43,7 @@ export function LoginView() {
 
   return (
     <BrutalBackground className="flex min-h-screen flex-col">
-      <header className="border-b-2 border-black bg-white">
+      <header className="border-b-2 border-border bg-card">
         <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3 sm:px-8">
           <button
             type="button"
@@ -53,7 +54,8 @@ export function LoginView() {
             <ArrowLeft className="size-4" />
           </button>
           <div className="flex items-center gap-2">
-            <span className="flex size-7 items-center justify-center border-2 border-black bg-[var(--yellow)] font-display text-sm">
+            <ThemeToggle />
+            <span className="flex size-7 items-center justify-center border-2 border-border bg-[var(--yellow)] font-display text-sm">
               T
             </span>
             <span className="font-display text-base uppercase tracking-tight">
@@ -71,7 +73,7 @@ export function LoginView() {
           className="w-full max-w-md"
         >
           <BrutalCard className="overflow-hidden">
-            <div className="border-b-2 border-black bg-[var(--yellow)] px-6 py-5">
+            <div className="border-b-2 border-border bg-[var(--yellow)] px-6 py-5">
               <p className="text-[11px] font-bold uppercase tracking-[0.25em] text-black/70">
                 Welcome back
               </p>
@@ -82,7 +84,7 @@ export function LoginView() {
 
             <form onSubmit={handleSubmit} className="flex flex-col gap-4 p-6">
               <label className="flex flex-col gap-1.5">
-                <span className="font-display text-[11px] uppercase tracking-[0.2em] text-black">
+                <span className="font-display text-[11px] uppercase tracking-[0.2em] text-foreground">
                   Email
                 </span>
                 <input
@@ -96,7 +98,7 @@ export function LoginView() {
                 />
               </label>
               <label className="flex flex-col gap-1.5">
-                <span className="font-display text-[11px] uppercase tracking-[0.2em] text-black">
+                <span className="font-display text-[11px] uppercase tracking-[0.2em] text-foreground">
                   Password
                 </span>
                 <input
@@ -128,12 +130,12 @@ export function LoginView() {
             <BrutalDivider />
 
             <div className="p-6 text-center">
-              <p className="text-sm font-medium text-neutral-600">
+              <p className="text-sm font-medium text-muted-foreground">
                 No account yet?{" "}
                 <button
                   type="button"
                   onClick={() => navigate("register")}
-                  className="font-display uppercase tracking-tight text-black underline decoration-[var(--blue)] decoration-2 underline-offset-4 hover:text-[var(--blue)]"
+                  className="font-display uppercase tracking-tight text-foreground underline decoration-[var(--blue)] decoration-2 underline-offset-4 hover:text-[var(--blue)]"
                 >
                   Register
                 </button>
@@ -143,7 +145,7 @@ export function LoginView() {
         </motion.div>
       </main>
 
-      <footer className="mt-auto border-t-2 border-black bg-black px-4 py-4 text-white">
+      <footer className="mt-auto border-t-2 border-border bg-foreground px-4 py-4 text-background">
         <div className="mx-auto max-w-6xl text-center text-[11px] font-bold uppercase tracking-[0.2em]">
           TaskFlow
         </div>

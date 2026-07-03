@@ -169,6 +169,58 @@ export function useTasks(enabled: boolean) {
     }
   }, [tasks, toast]);
 
+  const bulkSetDone = useCallback(
+    async (ids: string[], done: boolean) => {
+      if (ids.length === 0) return;
+      const prev = tasks;
+      setTasks((p) =>
+        p.map((t) => (ids.includes(t.id) ? { ...t, done } : t))
+      );
+      try {
+        await Promise.all(ids.map((id) => taskApi.update(id, { done })));
+        toast({
+          title: `${ids.length} task${ids.length === 1 ? "" : "s"} ${
+            done ? "completed" : "reopened"
+          }`,
+        });
+      } catch (err) {
+        setTasks(prev);
+        const message =
+          err instanceof Error ? err.message : "Failed to update tasks.";
+        toast({
+          title: "Bulk update failed",
+          description: message,
+          variant: "destructive",
+        });
+        throw err;
+      }
+    },
+    [tasks, toast]
+  );
+
+  const bulkDelete = useCallback(
+    async (ids: string[]) => {
+      if (ids.length === 0) return;
+      const prev = tasks;
+      setTasks((p) => p.filter((t) => !ids.includes(t.id)));
+      try {
+        await Promise.all(ids.map((id) => taskApi.remove(id)));
+        toast({ title: `${ids.length} task${ids.length === 1 ? "" : "s"} deleted` });
+      } catch (err) {
+        setTasks(prev);
+        const message =
+          err instanceof Error ? err.message : "Failed to delete tasks.";
+        toast({
+          title: "Bulk delete failed",
+          description: message,
+          variant: "destructive",
+        });
+        throw err;
+      }
+    },
+    [tasks, toast]
+  );
+
   return {
     tasks,
     loading,
@@ -180,5 +232,7 @@ export function useTasks(enabled: boolean) {
     deleteTask,
     duplicateTask,
     clearCompleted,
+    bulkSetDone,
+    bulkDelete,
   };
 }

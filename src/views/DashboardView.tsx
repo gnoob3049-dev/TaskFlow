@@ -10,6 +10,8 @@ import {
   Download,
   Eraser,
   Keyboard,
+  Check,
+  Trash2,
 } from "lucide-react";
 import {
   BrutalBackground,
@@ -18,6 +20,7 @@ import {
   BrutalButton,
   BrutalHeading,
 } from "@/components/brutalist";
+import { ThemeToggle } from "@/components/brutalist/ThemeToggle";
 import { SummaryCards } from "@/components/tasks/SummaryCards";
 import {
   FilterBar,
@@ -31,6 +34,7 @@ import { ConfirmDeleteDialog } from "@/components/tasks/ConfirmDeleteDialog";
 import { ConfirmClearDialog } from "@/components/tasks/ConfirmClearDialog";
 import { useAuth } from "@/context/AuthContext";
 import { useTasks } from "@/hooks/use-tasks";
+import { CheckSquare, Square, X } from "lucide-react";
 import { useKeyboardShortcuts } from "@/hooks/use-keyboard-shortcuts";
 import { downloadTasksCsv } from "@/lib/csv";
 import { useToast } from "@/hooks/use-toast";
@@ -50,6 +54,8 @@ export function DashboardView() {
     deleteTask,
     duplicateTask,
     clearCompleted,
+    bulkSetDone,
+    bulkDelete,
   } = useTasks(true);
   const { toast } = useToast();
 
@@ -62,6 +68,8 @@ export function DashboardView() {
   const [deleting, setDeleting] = useState<Task | null>(null);
   const [clearing, setClearing] = useState(false);
   const [showShortcuts, setShowShortcuts] = useState(false);
+  const [selectMode, setSelectMode] = useState(false);
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
 
   const searchRef = useRef<HTMLInputElement>(null);
   const focusSearch = useCallback(() => {
@@ -160,6 +168,36 @@ export function DashboardView() {
     toast({ title: "Exported", description: `${tasks.length} tasks → CSV` });
   };
 
+  const toggleSelect = (id: string) => {
+    setSelectedIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  };
+
+  const selectAllFiltered = () => {
+    setSelectedIds(new Set(filtered.map((t) => t.id)));
+  };
+
+  const exitSelectMode = () => {
+    setSelectMode(false);
+    setSelectedIds(new Set());
+  };
+
+  const handleBulkComplete = async () => {
+    const ids = Array.from(selectedIds);
+    await bulkSetDone(ids, true);
+    exitSelectMode();
+  };
+
+  const handleBulkDelete = async () => {
+    const ids = Array.from(selectedIds);
+    await bulkDelete(ids);
+    exitSelectMode();
+  };
+
   useKeyboardShortcuts({
     onNew: openCreate,
     onSearch: focusSearch,
@@ -168,6 +206,7 @@ export function DashboardView() {
       setDeleting(null);
       setClearing(false);
       setShowShortcuts(false);
+      if (selectMode) exitSelectMode();
     },
     onClearCompleted: () => {
       if (stats.completed > 0) setClearing(true);
@@ -177,14 +216,15 @@ export function DashboardView() {
   });
 
   const hasCompleted = stats.completed > 0;
+  const selectedCount = selectedIds.size;
 
   return (
     <BrutalBackground className="flex min-h-screen flex-col">
       {/* Header */}
-      <header className="border-b-2 border-black bg-white">
+      <header className="border-b-2 border-border bg-card">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3 sm:px-8">
           <div className="flex min-w-0 items-center gap-2">
-            <span className="flex size-8 shrink-0 items-center justify-center border-2 border-black bg-[var(--yellow)] font-display text-lg">
+            <span className="flex size-8 shrink-0 items-center justify-center border-2 border-border bg-[var(--yellow)] font-display text-lg">
               T
             </span>
             <span className="truncate font-display text-lg uppercase tracking-tight">
@@ -193,6 +233,7 @@ export function DashboardView() {
           </div>
 
           <div className="flex items-center gap-2">
+            <ThemeToggle />
             <button
               type="button"
               onClick={() => setShowShortcuts((s) => !s)}
@@ -203,10 +244,10 @@ export function DashboardView() {
               <Keyboard className="size-4" />
             </button>
             <div className="hidden text-right sm:block">
-              <div className="font-display text-xs uppercase tracking-wider text-black">
+              <div className="font-display text-xs uppercase tracking-wider text-foreground">
                 {user?.name}
               </div>
-              <div className="text-[10px] font-bold uppercase tracking-widest text-neutral-500">
+              <div className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">
                 {user?.email}
               </div>
             </div>
@@ -228,7 +269,7 @@ export function DashboardView() {
         {/* Board title row */}
         <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
           <div>
-            <p className="font-display text-[11px] uppercase tracking-[0.25em] text-neutral-500">
+            <p className="font-display text-[11px] uppercase tracking-[0.25em] text-muted-foreground">
               ▸ Task Board
             </p>
             <h1 className="mt-1 text-4xl uppercase leading-none sm:text-5xl">
@@ -240,6 +281,15 @@ export function DashboardView() {
             </h1>
           </div>
           <div className="flex flex-wrap items-center gap-2">
+            <BrutalButton
+              size="sm"
+              variant={selectMode ? "ink" : "default"}
+              onClick={() => (selectMode ? exitSelectMode() : setSelectMode(true))}
+              aria-pressed={selectMode}
+            >
+              {selectMode ? <X className="size-3.5" /> : <CheckSquare className="size-3.5" />}
+              <span className="hidden sm:inline">{selectMode ? "Exit" : "Select"}</span>
+            </BrutalButton>
             <BrutalButton size="sm" onClick={() => refresh()} disabled={loading}>
               <RefreshCw className={`size-3.5 ${loading ? "animate-spin" : ""}`} />
               <span className="hidden sm:inline">Refresh</span>
@@ -269,6 +319,7 @@ export function DashboardView() {
           active={stats.active}
           completed={stats.completed}
           overdue={stats.overdue}
+          tasks={tasks}
         />
 
         <BrutalDivider className="my-6" />
@@ -276,15 +327,15 @@ export function DashboardView() {
         {/* Search + filters + sort */}
         <BrutalCard className="mb-5 p-3 sm:p-4">
           <div className="mb-4">
-            <div className="flex items-center gap-2 border-2 border-black bg-white px-3 shadow-brutal-xs">
-              <Search className="size-4 shrink-0 text-neutral-500" />
+            <div className="flex items-center gap-2 border-2 border-border bg-card px-3 shadow-brutal-xs">
+              <Search className="size-4 shrink-0 text-muted-foreground" />
               <input
                 ref={searchRef}
                 type="text"
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder="Search tasks…  (press /)"
-                className="h-10 w-full bg-transparent text-sm font-medium outline-none placeholder:text-neutral-400"
+                className="h-10 w-full bg-transparent text-sm font-medium outline-none placeholder:text-muted-foreground/70"
                 aria-label="Search tasks"
               />
               {query && (
@@ -310,6 +361,23 @@ export function DashboardView() {
           </div>
         </BrutalCard>
 
+        {/* Select-all bar (only in select mode with tasks) */}
+        {selectMode && filtered.length > 0 && (
+          <div className="brutal-card mb-4 flex items-center justify-between p-3">
+            <button
+              type="button"
+              onClick={selectAllFiltered}
+              className="brutal-btn px-3 py-1.5 text-xs shadow-brutal-xs"
+            >
+              <Square className="size-3.5" />
+              Select All ({filtered.length})
+            </button>
+            <span className="font-display text-xs uppercase tracking-wider text-foreground">
+              {selectedCount} selected
+            </span>
+          </div>
+        )}
+
         {/* Task list */}
         <section aria-label="Task list">
           {loading && tasks.length === 0 ? (
@@ -327,15 +395,30 @@ export function DashboardView() {
                     onEdit={() => openEdit(task)}
                     onDelete={() => setDeleting(task)}
                     onDuplicate={() => duplicateTask(task)}
+                    selectMode={selectMode}
+                    selected={selectedIds.has(task.id)}
+                    onSelectToggle={() => toggleSelect(task.id)}
                   />
                 ))}
               </AnimatePresence>
             </div>
           )}
         </section>
+
+        {/* Bulk action bar (sticky at bottom when items selected) */}
+        <AnimatePresence>
+          {selectMode && selectedCount > 0 && (
+            <BulkActionBar
+              count={selectedCount}
+              onComplete={handleBulkComplete}
+              onDelete={handleBulkDelete}
+              onCancel={exitSelectMode}
+            />
+          )}
+        </AnimatePresence>
       </main>
 
-      <footer className="mt-auto border-t-2 border-black bg-black px-4 py-4 text-white sm:px-8">
+      <footer className="mt-auto border-t-2 border-border bg-foreground px-4 py-4 text-background sm:px-8">
         <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-2 text-[11px] font-bold uppercase tracking-[0.2em] sm:flex-row">
           <span>
             TaskFlow · {filtered.length} of {tasks.length} shown
@@ -374,6 +457,48 @@ export function DashboardView() {
   );
 }
 
+function BulkActionBar({
+  count,
+  onComplete,
+  onDelete,
+  onCancel,
+}: {
+  count: number;
+  onComplete: () => void;
+  onDelete: () => void;
+  onCancel: () => void;
+}) {
+  return (
+    <motion.div
+      initial={{ opacity: 0, y: 20 }}
+      animate={{ opacity: 1, y: 0 }}
+      exit={{ opacity: 0, y: 20 }}
+      transition={{ duration: 0.18, ease: [0.2, 0.6, 0.2, 1] }}
+      className="sticky bottom-4 z-30 mt-6"
+    >
+      <div className="brutal-card flex flex-wrap items-center justify-between gap-3 border-2 border-border bg-[var(--yellow)] p-3 shadow-brutal-lg">
+        <span className="font-display text-sm uppercase tracking-tight text-black">
+          {count} selected
+        </span>
+        <div className="flex items-center gap-2">
+          <BrutalButton size="sm" variant="ink" onClick={onComplete}>
+            <Check className="size-3.5" />
+            Complete
+          </BrutalButton>
+          <BrutalButton size="sm" variant="danger" onClick={onDelete}>
+            <Trash2 className="size-3.5" />
+            Delete
+          </BrutalButton>
+          <BrutalButton size="sm" onClick={onCancel}>
+            <X className="size-3.5" />
+            Cancel
+          </BrutalButton>
+        </div>
+      </div>
+    </motion.div>
+  );
+}
+
 function ShortcutsPanel({ onClose }: { onClose: () => void }) {
   const items: { keys: string[]; label: string }[] = [
     { keys: ["N"], label: "New task" },
@@ -389,10 +514,10 @@ function ShortcutsPanel({ onClose }: { onClose: () => void }) {
       animate={{ height: "auto", opacity: 1 }}
       exit={{ height: 0, opacity: 0 }}
       transition={{ duration: 0.2, ease: [0.2, 0.6, 0.2, 1] }}
-      className="overflow-hidden border-t-2 border-black bg-[var(--yellow)]"
+      className="overflow-hidden border-t-2 border-border bg-[var(--yellow)]"
     >
       <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-6 gap-y-2 px-4 py-3 sm:px-8">
-        <span className="font-display text-[11px] uppercase tracking-[0.2em] text-black">
+        <span className="font-display text-[11px] uppercase tracking-[0.2em] text-foreground">
           Shortcuts
         </span>
         {items.map((it) => (
@@ -402,7 +527,7 @@ function ShortcutsPanel({ onClose }: { onClose: () => void }) {
                 {k}
               </kbd>
             ))}
-            <span className="text-xs font-bold uppercase tracking-wider text-black">
+            <span className="text-xs font-bold uppercase tracking-wider text-foreground">
               {it.label}
             </span>
           </div>
@@ -410,7 +535,7 @@ function ShortcutsPanel({ onClose }: { onClose: () => void }) {
         <button
           type="button"
           onClick={onClose}
-          className="brutal-tag ml-auto bg-black text-white"
+          className="brutal-tag ml-auto bg-foreground text-background"
           aria-label="Close shortcuts"
         >
           ✕
@@ -425,10 +550,10 @@ function LoadingRows() {
     <div className="flex flex-col gap-4">
       {Array.from({ length: 4 }).map((_, i) => (
         <BrutalCard key={i} className="flex h-20 animate-pulse items-center gap-4 p-4">
-          <div className="size-9 shrink-0 border-2 border-black bg-neutral-200" />
+          <div className="size-9 shrink-0 border-2 border-border bg-muted" />
           <div className="flex-1">
-            <div className="h-4 w-1/3 bg-neutral-200" />
-            <div className="mt-2 h-3 w-1/2 bg-neutral-100" />
+            <div className="h-4 w-1/3 bg-muted" />
+            <div className="mt-2 h-3 w-1/2 bg-muted" />
           </div>
         </BrutalCard>
       ))}
@@ -444,16 +569,38 @@ function EmptyState({
   hasTasks: boolean;
 }) {
   return (
-    <BrutalCard className="flex flex-col items-center justify-center gap-4 p-10 text-center">
+    <BrutalCard className="flex flex-col items-center justify-center gap-5 p-10 text-center">
+      {/* Brutalist ASCII-art empty state */}
+      <pre
+        className="font-display text-[10px] leading-tight text-foreground/40 sm:text-xs"
+        aria-hidden
+      >
+{hasTasks ? `┌─────────────────────┐
+│   N O   M A T C H   │
+│                     │
+│   ▓▓▓▓▓▓▓▓▓▓▓▓▓     │
+│   ▓  Try again  ▓   │
+│   ▓▓▓▓▓▓▓▓▓▓▓▓▓     │
+│                     │
+└─────────────────────┘` : `┌─────────────────────┐
+│   B O A R   E M P T Y│
+│                     │
+│   ░░░░░░░░░░░░░     │
+│   ░  Add a   ░     │
+│   ░  task!  ░     │
+│   ░░░░░░░░░░░░░     │
+│                     │
+└─────────────────────┘`}
+      </pre>
       <div className="flex items-center gap-2">
-        <span className="size-3 border-2 border-black bg-[var(--pink)]" />
-        <span className="size-3 border-2 border-black bg-[var(--yellow)]" />
-        <span className="size-3 border-2 border-black bg-[var(--blue)]" />
+        <span className="size-3 border-2 border-border bg-[var(--pink)]" />
+        <span className="size-3 border-2 border-border bg-[var(--yellow)]" />
+        <span className="size-3 border-2 border-border bg-[var(--blue)]" />
       </div>
       <h3 className="font-display text-2xl uppercase tracking-tight">
         {hasTasks ? "No Matching Tasks" : "Board Is Empty"}
       </h3>
-      <p className="max-w-sm text-sm font-medium text-neutral-600">
+      <p className="max-w-sm text-sm font-medium text-muted-foreground">
         {hasTasks
           ? "No tasks match the current filters, search, or sort. Try adjusting them above."
           : "There are no tasks yet. Create your first task to get the board moving."}
