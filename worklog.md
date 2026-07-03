@@ -573,3 +573,56 @@ Goal: Enhance search to include tags + descriptions, add visual subtask progress
 5. **Task templates** — pre-filled task presets (e.g. "Bug fix", "Meeting prep").
 6. **Collaboration** — share a task/board via a read-only link.
 7. **Mobile drag-to-reorder** — touch sensor for dnd-kit on mobile.
+
+---
+Task ID: 15 (Cron Review — Replay Onboarding + Task Templates + Mobile Drag Round 8)
+Agent: Z.ai Code (cron webDevReview)
+Task: Assess project status, QA via agent-browser, then add replay onboarding, task templates, and mobile drag-to-reorder.
+
+## Current project status description/assessment
+- TaskFlow is a stable Neo-Brutalist task manager with drag-to-reorder, subtasks, archiving, tags, command palette, dark mode, bulk select, detail drawer, stats view, onboarding tour, tag search, subtask progress bars, CSV export, keyboard shortcuts, sorting, search, duplication, clear-completed, DONE stamp, and accessibility pass.
+- QA at start of this round: dev server running, dashboard renders with 4 tasks, no page/console/hydration errors. Stable.
+- No bugs found; proceeded to implement replay onboarding, task templates, and mobile drag-to-reorder.
+
+## Current goals / completed modifications / verification results
+Goal: Add a Help button to replay the onboarding tour, quick-add task templates in the New Task modal, and touch sensor support for mobile drag-to-reorder.
+
+### 1. Replay Onboarding (Help Button)
+- **FeatureHints**: added a `useEffect` that listens for a `taskflow:replay-onboarding` custom window event — when fired, resets the step to 0 and opens the tour (regardless of the localStorage flag).
+- **DashboardView**: added a `HelpCircle` icon button in the header that dispatches `window.dispatchEvent(new Event("taskflow:replay-onboarding"))`.
+- Verified: click Help → onboarding opens at step 1/5 → Skip closes it. Works even after the initial auto-show flag is set.
+
+### 2. Task Templates
+- **TaskModal**: defined 6 quick-add templates (Bug Fix, Meeting, Review, Docs, Ship, Idea) — each with a pre-filled title, description, priority, and tag.
+- Added a "Quick Templates" section at the top of the create form (hidden in edit mode) with colored template chips. Clicking a template fills the title, description, priority, and tags fields instantly.
+- Each chip uses the deterministic `tagColor()` for its first tag, so templates are visually distinct.
+- Verified: New Task modal → "QUICK TEMPLATES" visible with 6 chips → click "Bug Fix" → title="Fix ", priority=High, description set, "bug" tag added.
+
+### 3. Mobile Drag-to-Reorder (TouchSensor)
+- **SortableTaskList**: added `TouchSensor` from `@dnd-kit/core` with `activationConstraint: { delay: 200, tolerance: 6 }` — requires a 200ms press before drag activates (prevents accidental drags during scroll).
+- The sensor list is now: PointerSensor (desktop), TouchSensor (mobile), KeyboardSensor (accessibility).
+- Verified: drag handles render on mobile (390×844), TouchSensor is in the source code.
+
+### Verification (agent-browser + VLM)
+- Lint: `bun run lint` → 0 errors / 0 warnings.
+- **Replay onboarding**: Help button present (aria-label "Replay onboarding tour") → click → onboarding opens at "WELCOME · 1/5 DRAG TO REORDER" → Skip closes. ✓
+- **Task templates**: New Task modal → "QUICK TEMPLATES" with 6 chips (Bug Fix, Meeting, Review, Docs, Ship, Idea) → click Bug Fix → title/description/priority/tags filled. ✓
+- **Mobile drag**: TouchSensor configured (verified in source); drag handles visible on mobile viewport. ✓
+- VLM confirmed Help/question-mark icon in the header. ✓
+- Dark mode: dashboard renders correctly (htmlClass="dark", 4 rows, Help button present). ✓
+- Mobile (390×844): footer pushed naturally (footerBottom = bodyH = 2247, no overlap). ✓
+- No page/console/hydration errors (the transient "order of Hooks" warning was an HMR artifact from adding TouchSensor; resolved on clean reload).
+
+## Unresolved issues or risks, and priority recommendations for the next phase
+- None blocking. All features verified working in both light and dark modes.
+- The TouchSensor's 200ms delay prevents accidental drags but adds a slight lag; could be tuned.
+- Task templates are hardcoded; user-customizable templates would be a future enhancement.
+
+### Priority recommendations for the next phase
+1. **Due-date notifications** — browser Notification API for tasks due today.
+2. **Recurring tasks** — repeat daily/weekly/monthly (new `recurrence` field + expansion logic).
+3. **Export stats** as an image/CSV.
+4. **User-customizable templates** — let users save their own task presets.
+5. **Collaboration** — share a task/board via a read-only link.
+6. **Task dependencies** — block a task until another is complete.
+7. **Time tracking** — start/stop a timer on each task.

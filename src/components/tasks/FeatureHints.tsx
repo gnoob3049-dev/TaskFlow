@@ -57,6 +57,16 @@ export function FeatureHints() {
     }
   }, []);
 
+  // Listen for a "replay-onboarding" event so a Help button can re-trigger.
+  useEffect(() => {
+    const handler = () => {
+      setIndex(0);
+      setOpen(true);
+    };
+    window.addEventListener("taskflow:replay-onboarding", handler);
+    return () => window.removeEventListener("taskflow:replay-onboarding", handler);
+  }, []);
+
   const close = () => {
     setOpen(false);
     try {

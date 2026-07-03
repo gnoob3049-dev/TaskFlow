@@ -18,7 +18,59 @@ import {
 } from "@/components/ui/select";
 import { cn } from "@/lib/utils";
 import { PRIORITIES, tagColor, type Priority, type Task } from "@/lib/types";
-import { X, Plus } from "lucide-react";
+import { X, Plus, Zap } from "lucide-react";
+
+/** Quick-add task templates. */
+const TEMPLATES: {
+  label: string;
+  title: string;
+  description?: string;
+  priority: Priority;
+  tags: string[];
+}[] = [
+  {
+    label: "Bug Fix",
+    title: "Fix ",
+    description: "Reproduce, investigate, patch, and verify.",
+    priority: "High",
+    tags: ["bug"],
+  },
+  {
+    label: "Meeting",
+    title: "Prepare for meeting",
+    description: "Agenda, attendees, pre-reads, action items.",
+    priority: "Medium",
+    tags: ["meeting"],
+  },
+  {
+    label: "Review",
+    title: "Review pull request",
+    description: "Check logic, tests, style, and leave feedback.",
+    priority: "Medium",
+    tags: ["review"],
+  },
+  {
+    label: "Docs",
+    title: "Update documentation",
+    description: "Update the relevant docs and examples.",
+    priority: "Low",
+    tags: ["docs"],
+  },
+  {
+    label: "Ship",
+    title: "Ship feature",
+    description: "Final QA, changelog, deploy, announce.",
+    priority: "High",
+    tags: ["release"],
+  },
+  {
+    label: "Idea",
+    title: "Explore idea",
+    description: "Research feasibility and sketch an approach.",
+    priority: "Low",
+    tags: ["idea"],
+  },
+];
 
 interface TaskModalProps {
   open: boolean;
@@ -107,6 +159,13 @@ export function TaskModal({
     }
   };
 
+  const applyTemplate = (tpl: (typeof TEMPLATES)[number]) => {
+    setTitle(tpl.title);
+    setDescription(tpl.description ?? "");
+    setPriority(tpl.priority);
+    setTags(tpl.tags);
+  };
+
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
@@ -123,6 +182,37 @@ export function TaskModal({
         </DialogHeader>
 
         <form onSubmit={handleSubmit} className="flex flex-col gap-4 p-5">
+          {/* Quick templates (only on create, not edit) */}
+          {!isEdit && (
+            <div>
+              <div className="mb-2 flex items-center gap-1.5">
+                <Zap className="size-3.5 text-muted-foreground" />
+                <span className="font-display text-[10px] uppercase tracking-[0.2em] text-muted-foreground">
+                  Quick Templates
+                </span>
+              </div>
+              <div className="flex flex-wrap gap-2">
+                {TEMPLATES.map((tpl) => {
+                  const c = tagColor(tpl.tags[0] ?? tpl.label);
+                  return (
+                    <button
+                      key={tpl.label}
+                      type="button"
+                      onClick={() => applyTemplate(tpl)}
+                      className={cn(
+                        "brutal-tag animate-brutal-pop border-2 border-border px-2.5 py-1.5 text-xs transition-all hover:translate-y-[-1px]",
+                        c.bg,
+                        c.text
+                      )}
+                    >
+                      {tpl.label}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
           <Field label="Title" required>
             <input
               type="text"

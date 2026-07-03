@@ -15,6 +15,7 @@ import {
   BarChart3,
   Archive,
   RotateCcw,
+  HelpCircle,
 } from "lucide-react";
 import {
   BrutalBackground,
@@ -394,6 +395,16 @@ export function DashboardView() {
               className="brutal-btn flex size-9 items-center justify-center !px-0 shadow-brutal-xs"
             >
               <Keyboard className="size-4" />
+            </button>
+            <button
+              type="button"
+              onClick={() =>
+                window.dispatchEvent(new Event("taskflow:replay-onboarding"))
+              }
+              aria-label="Replay onboarding tour"
+              className="brutal-btn flex size-9 items-center justify-center !px-0 shadow-brutal-xs"
+            >
+              <HelpCircle className="size-4" />
             </button>
             <div className="hidden text-right sm:block">
               <div className="font-display text-xs uppercase tracking-wider text-foreground">
