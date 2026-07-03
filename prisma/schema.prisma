@@ -37,6 +37,8 @@ model Task {
   timerStartedAt  DateTime? // null = timer stopped; set = timer running since this timestamp
   // Dependencies: comma-separated task IDs that must be done before this task
   blockedBy       String   @default("") // JSON-encoded string[] of task IDs
+  // Recurring tasks: "none" | "daily" | "weekly" | "monthly"
+  recurrence      String   @default("none")
   userId          String
   createdAt       DateTime @default(now())
   updatedAt       DateTime @updatedAt

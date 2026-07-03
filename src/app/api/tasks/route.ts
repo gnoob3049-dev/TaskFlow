@@ -19,6 +19,7 @@ function serialize(t: {
   trackedMs: number;
   timerStartedAt: Date | null;
   blockedBy: string;
+  recurrence: string;
   userId: string;
   createdAt: Date;
   updatedAt: Date;
@@ -51,6 +52,7 @@ function serialize(t: {
     trackedMs: t.trackedMs,
     timerStartedAt: t.timerStartedAt ? t.timerStartedAt.toISOString() : null,
     blockedBy,
+    recurrence: (t.recurrence as Task["recurrence"]) || "none",
     userId: t.userId,
     createdAt: t.createdAt.toISOString(),
     updatedAt: t.updatedAt.toISOString(),
@@ -143,6 +145,12 @@ export async function POST(req: NextRequest) {
       }
     }
 
+    // Recurrence.
+    const validRecurrences = ["none", "daily", "weekly", "monthly"];
+    const recurrence: string = validRecurrences.includes(body.recurrence)
+      ? body.recurrence
+      : "none";
+
     const task = await db.task.create({
       data: {
         title,
@@ -152,6 +160,7 @@ export async function POST(req: NextRequest) {
         done,
         tags: JSON.stringify(tags),
         parentId,
+        recurrence,
         userId: auth.userId,
       },
     });

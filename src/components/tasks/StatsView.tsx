@@ -10,9 +10,15 @@ import {
   Flag,
 } from "lucide-react";
 import { BrutalCard, BrutalButton } from "@/components/brutalist";
-import { tagColor, type Priority, type Task } from "@/lib/types";
+import {
+  tagColor,
+  formatDuration,
+  liveTrackedMs,
+  type Priority,
+  type Task,
+} from "@/lib/types";
 import { cn } from "@/lib/utils";
-import { X } from "lucide-react";
+import { X, Clock } from "lucide-react";
 
 interface StatsViewProps {
   tasks: Task[];
@@ -75,6 +81,15 @@ export function StatsView({ tasks, open, onClose }: StatsViewProps) {
     });
   }
   const maxDayCount = Math.max(1, ...days.map((d) => d.count));
+
+  // Time tracking: total + top tasks
+  const totalTime = tasks.reduce((sum, t) => sum + liveTrackedMs(t), 0);
+  const timedTasks = tasks
+    .filter((t) => t.trackedMs > 0 || t.timerStartedAt)
+    .map((t) => ({ task: t, ms: liveTrackedMs(t) }))
+    .sort((a, b) => b.ms - a.ms)
+    .slice(0, 5);
+  const maxTimedMs = timedTasks[0]?.ms ?? 1;
 
   return (
     <motion.div
@@ -267,6 +282,55 @@ export function StatsView({ tasks, open, onClose }: StatsViewProps) {
               )}
             </BrutalCard>
           </div>
+
+          {/* Time tracking breakdown */}
+          <BrutalCard className="p-5">
+            <div className="mb-4 flex items-center justify-between">
+              <div className="flex items-center gap-1.5">
+                <Clock className="size-3.5 text-muted-foreground" />
+                <span className="font-display text-[11px] uppercase tracking-[0.2em] text-foreground">
+                  Time Tracked
+                </span>
+              </div>
+              <span className="font-display text-sm tabular-nums text-foreground">
+                {formatDuration(totalTime)}
+              </span>
+            </div>
+            {timedTasks.length === 0 ? (
+              <div className="flex h-20 items-center justify-center">
+                <span className="font-display text-xs uppercase tracking-widest text-muted-foreground">
+                  No time tracked yet
+                </span>
+              </div>
+            ) : (
+              <div className="space-y-2.5">
+                {timedTasks.map(({ task, ms }, i) => (
+                  <div key={task.id} className="flex items-center gap-2">
+                    <span className="w-32 shrink-0 truncate text-xs font-bold uppercase tracking-wider text-foreground" title={task.title}>
+                      {task.title.slice(0, 18)}
+                      {task.title.length > 18 ? "…" : ""}
+                    </span>
+                    <div className="h-5 flex-1 border-2 border-border bg-card">
+                      <motion.div
+                        initial={{ width: 0 }}
+                        animate={{ width: `${(ms / maxTimedMs) * 100}%` }}
+                        transition={{ duration: 0.4, delay: 0.1 + i * 0.05, ease: [0.2, 0.7, 0.2, 1] }}
+                        className={cn(
+                          "h-full",
+                          task.timerStartedAt
+                            ? "bg-[var(--pink)]"
+                            : "bg-[var(--blue)]"
+                        )}
+                      />
+                    </div>
+                    <span className="w-16 shrink-0 text-right font-display text-xs tabular-nums text-muted-foreground">
+                      {formatDuration(ms)}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            )}
+          </BrutalCard>
 
           {/* Close button */}
           <div className="flex justify-center pt-2">

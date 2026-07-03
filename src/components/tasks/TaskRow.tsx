@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { Check, Pencil, Trash2, Clock, Copy, Archive, GripVertical, ListChecks, Play, Square, Lock } from "lucide-react";
+import { Check, Pencil, Trash2, Clock, Copy, Archive, GripVertical, ListChecks, Play, Square, Lock, Repeat } from "lucide-react";
 import { motion } from "framer-motion";
 import { cn } from "@/lib/utils";
 import type { Priority, Task } from "@/lib/types";
@@ -254,6 +254,12 @@ export function TaskRow({
             >
               <Clock className="size-3" />
               {formatDuration(liveTrackedMs(task))}
+            </span>
+          )}
+          {task.recurrence !== "none" && (
+            <span className="brutal-tag inline-flex items-center gap-1 bg-[var(--mint)] text-black capitalize">
+              <Repeat className="size-3" />
+              {task.recurrence}
             </span>
           )}
         </div>

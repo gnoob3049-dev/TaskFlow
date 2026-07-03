@@ -17,8 +17,15 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { cn } from "@/lib/utils";
-import { PRIORITIES, tagColor, type Priority, type Task } from "@/lib/types";
-import { X, Plus, Zap } from "lucide-react";
+import {
+  PRIORITIES,
+  RECURRENCES,
+  tagColor,
+  type Priority,
+  type Recurrence,
+  type Task,
+} from "@/lib/types";
+import { X, Plus, Zap, Repeat } from "lucide-react";
 
 /** Quick-add task templates. */
 const TEMPLATES: {
@@ -82,6 +89,7 @@ interface TaskModalProps {
     dueDate?: string | null;
     priority: Priority;
     tags?: string[];
+    recurrence?: Recurrence;
   }) => Promise<void>;
 }
 
@@ -106,6 +114,7 @@ export function TaskModal({
   const [description, setDescription] = useState("");
   const [dueDate, setDueDate] = useState("");
   const [priority, setPriority] = useState<Priority>("Medium");
+  const [recurrence, setRecurrence] = useState<Recurrence>("none");
   const [tags, setTags] = useState<string[]>([]);
   const [tagInput, setTagInput] = useState("");
   const [submitting, setSubmitting] = useState(false);
@@ -117,6 +126,7 @@ export function TaskModal({
       setDescription(initial?.description ?? "");
       setDueDate(toDateInputValue(initial?.dueDate ?? null));
       setPriority((initial?.priority as Priority) ?? "Medium");
+      setRecurrence((initial?.recurrence as Recurrence) ?? "none");
       setTags(initial?.tags ?? []);
       setTagInput("");
       setError(null);
@@ -150,6 +160,7 @@ export function TaskModal({
         dueDate: dueDate ? new Date(dueDate).toISOString() : null,
         priority,
         tags,
+        recurrence,
       });
       onOpenChange(false);
     } catch {
@@ -266,6 +277,37 @@ export function TaskModal({
               </Select>
             </Field>
           </div>
+
+          {/* Recurrence */}
+          <Field label="Repeat">
+            <div className="flex flex-wrap gap-2">
+              {RECURRENCES.map((r) => {
+                const active = recurrence === r;
+                const labels: Record<Recurrence, string> = {
+                  none: "None",
+                  daily: "Daily",
+                  weekly: "Weekly",
+                  monthly: "Monthly",
+                };
+                return (
+                  <button
+                    key={r}
+                    type="button"
+                    aria-pressed={active}
+                    data-active={active}
+                    onClick={() => setRecurrence(r)}
+                    className={cn(
+                      "brutal-chip px-3 py-1.5 text-xs shadow-brutal-xs capitalize",
+                      active && "shadow-none translate-x-[2px] translate-y-[2px]"
+                    )}
+                  >
+                    {r !== "none" && <Repeat className="size-3" />}
+                    {labels[r]}
+                  </button>
+                );
+              })}
+            </div>
+          </Field>
 
           {/* Tags */}
           <Field label="Tags">

@@ -7,6 +7,8 @@ export interface User {
   createdAt: string;
 }
 
+export type Recurrence = "none" | "daily" | "weekly" | "monthly";
+
 export interface Task {
   id: string;
   title: string;
@@ -21,6 +23,7 @@ export interface Task {
   trackedMs: number;
   timerStartedAt: string | null;
   blockedBy: string[];
+  recurrence: Recurrence;
   userId: string;
   createdAt: string;
   updatedAt: string;
@@ -42,9 +45,34 @@ export interface TaskInput {
   parentId?: string | null;
   timerAction?: "start" | "stop" | "reset";
   blockedBy?: string[];
+  recurrence?: Recurrence;
 }
 
 export const PRIORITIES: Priority[] = ["Low", "Medium", "High"];
+
+export const RECURRENCES: Recurrence[] = ["none", "daily", "weekly", "monthly"];
+
+/** Compute the next due date for a recurring task. */
+export function nextRecurrenceDate(
+  currentDue: string,
+  recurrence: Recurrence
+): string {
+  const d = new Date(currentDue);
+  switch (recurrence) {
+    case "daily":
+      d.setDate(d.getDate() + 1);
+      break;
+    case "weekly":
+      d.setDate(d.getDate() + 7);
+      break;
+    case "monthly":
+      d.setMonth(d.getMonth() + 1);
+      break;
+    default:
+      return currentDue;
+  }
+  return d.toISOString();
+}
 
 /** Preset tag colors — deterministic per-tag via a hash. */
 export const TAG_COLORS = [

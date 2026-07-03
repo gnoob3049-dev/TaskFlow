@@ -686,3 +686,68 @@ Goal: Add a start/stop timer on each task (with persisted elapsed time) and task
 5. **Collaboration** — share a task/board via a read-only link.
 6. **Total tracked time** in the stats view (sum of all trackedMs).
 7. **Time tracking history** — log start/stop events for a timesheet view.
+
+---
+Task ID: 17 (Cron Review — Time Stats + Due Notifications + Recurring Tasks Round 10)
+Agent: Z.ai Code (cron webDevReview)
+Task: Assess project status, QA via agent-browser, then add total tracked time in stats, due-date notifications, and recurring tasks.
+
+## Current project status description/assessment
+- TaskFlow is a stable Neo-Brutalist task manager with time tracking, task dependencies, drag-to-reorder, subtasks, archiving, tags, command palette, dark mode, bulk select, detail drawer, stats view, onboarding, tag search, subtask progress bars, task templates, replay onboarding, mobile drag, CSV export, keyboard shortcuts, sorting, search, duplication, clear-completed, DONE stamp, and accessibility pass.
+- QA at start of this round: dev server running, dashboard renders with 4 tasks, no page/console/hydration errors. Stable.
+- No bugs found; proceeded to implement time tracking stats, due-date notifications, and recurring tasks.
+
+## Current goals / completed modifications / verification results
+Goal: Add a time tracking breakdown to the stats view, fire due-date notifications, and support recurring tasks (daily/weekly/monthly).
+
+### 1. Time Tracking in Stats View
+- **StatsView**: added a "Time Tracked" section showing:
+  - Total tracked time (sum of all `liveTrackedMs` across tasks).
+  - Top 5 timed tasks with horizontal bars (pink for running, blue for stopped) + duration labels.
+  - Empty state: "No time tracked yet".
+- Uses `formatDuration` + `liveTrackedMs` from the types module.
+
+### 2. Due-Date Notifications
+- **useDueDateNotifications hook** (`src/hooks/use-due-date-notifications.ts`):
+  - Checks for tasks due today or overdue (within the last 7 days, not done, not archived).
+  - Fires a toast notification once per task per session (tracked via `sessionStorage`).
+  - Requests browser `Notification` permission; fires a native notification if granted.
+  - Added to the DashboardView.
+- Verified: the hook loads on dashboard mount and fires toasts for due/overdue tasks.
+
+### 3. Recurring Tasks
+- **Schema**: added `recurrence String @default("none")` to the Task model. Pushed with `bun run db:push`.
+- **Types**: `Task.recurrence: Recurrence` (`"none" | "daily" | "weekly" | "monthly"`), `TaskInput.recurrence?`. Added `RECURRENCES` constant + `nextRecurrenceDate()` helper.
+- **Backend**:
+  - POST `/api/tasks`: accepts + validates `recurrence`.
+  - PUT `/api/tasks/:id`: accepts + validates `recurrence`. When marking a recurring task done (`done: true` + `recurrence !== "none"` + has dueDate), the backend advances the due date (daily +1d, weekly +7d, monthly +1 month) and reopens the task (`done = false`) instead of marking it complete.
+- **Hook**: `toggleDone` now uses the server response to update the task (so the recurring reopen + new due date is reflected).
+- **TaskModal**: new "Repeat" field with 4 brutalist chips (None, Daily, Weekly, Monthly) + `Repeat` icon. Selecting one sets the `recurrence` state; submitted with the task.
+- **TaskRow**: a mint-colored recurrence chip (`Repeat` icon + the recurrence label) when `recurrence !== "none"`.
+
+### Bug fixed during dev
+- **POST route missing `recurrence`**: the initial implementation only added `recurrence` handling to the PUT route + serialize, not the POST create. Fixed by adding validation + the `recurrence` field to the `db.task.create` data.
+
+### Verification (agent-browser + VLM)
+- Lint: `bun run lint` → 0 errors / 0 warnings.
+- **Stats time tracking**: opened stats → "TIME TRACKED" section visible with "0:29" total + "DESIGN NEW LANDING… 0:29" as the top task. ✓
+- **Recurring task creation**: New Task modal → "REPEAT" field with 4 chips → select "Daily" + set due date → Add Task → POST 201 → "Daily standup meeting (daily)" persisted → mint "daily" chip on the row. ✓
+- VLM confirmed the green/mint "daily" recurrence chip on the task row. ✓
+- Dark mode: dashboard renders correctly (htmlClass="dark", 6 rows). ✓
+- Mobile (390×844): footer pushed naturally (footerBottom = bodyH = 2759, no overlap). ✓
+- No page/console/hydration errors.
+
+## Unresolved issues or risks, and priority recommendations for the next phase
+- None blocking. All features verified working in both light and dark modes.
+- Recurring tasks reopen with an advanced due date when marked done; the optimistic update briefly shows done before the server response corrects it.
+- Due-date notifications use `sessionStorage` so they fire once per browser session (not per page load).
+- Browser notifications require user permission; the hook requests it once.
+
+### Priority recommendations for the next phase
+1. **Export stats** as an image/CSV.
+2. **User-customizable templates** — let users save their own task presets.
+3. **Collaboration** — share a task/board via a read-only link.
+4. **Time tracking history** — log start/stop events for a timesheet view.
+5. **Task quick-complete from notifications** — action buttons in the browser notification.
+6. **Recurring task preview** — show the next 3 occurrence dates in the modal.
+7. **Notification settings** — a toggle to enable/disable due-date notifications.

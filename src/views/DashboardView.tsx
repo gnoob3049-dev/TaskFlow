@@ -48,6 +48,7 @@ import { useAuth } from "@/context/AuthContext";
 import { useTasks } from "@/hooks/use-tasks";
 import { CheckSquare, Square, X } from "lucide-react";
 import { useKeyboardShortcuts } from "@/hooks/use-keyboard-shortcuts";
+import { useDueDateNotifications } from "@/hooks/use-due-date-notifications";
 import { downloadTasksCsv } from "@/lib/csv";
 import { taskApi } from "@/lib/api";
 import { useToast } from "@/hooks/use-toast";
@@ -81,6 +82,9 @@ export function DashboardView() {
     setBlockedBy,
   } = useTasks(true);
   const { toast } = useToast();
+
+  // Fire due-date notifications for tasks due today or overdue.
+  useDueDateNotifications(tasks, true);
 
   const [status, setStatus] = useState<StatusFilter>("all");
   const [priority, setPriority] = useState<PriorityFilter>("all");
@@ -235,6 +239,8 @@ export function DashboardView() {
     description?: string;
     dueDate?: string | null;
     priority: Task["priority"];
+    tags?: string[];
+    recurrence?: Task["recurrence"];
   }) => {
     if (editing) {
       await updateTask(editing.id, input);

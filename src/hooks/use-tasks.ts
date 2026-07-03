@@ -81,7 +81,10 @@ export function useTasks(enabled: boolean) {
         prev.map((t) => (t.id === task.id ? { ...t, done: !t.done } : t))
       );
       try {
-        await taskApi.update(task.id, { done: !task.done });
+        const updated = await taskApi.update(task.id, { done: !task.done });
+        // Use the server response (handles recurring tasks: backend reopens
+        // with a new due date instead of marking done).
+        setTasks((prev) => prev.map((t) => (t.id === task.id ? updated : t)));
       } catch (err) {
         // rollback
         setTasks((prev) =>

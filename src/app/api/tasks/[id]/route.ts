@@ -19,6 +19,7 @@ function serialize(t: {
   trackedMs: number;
   timerStartedAt: Date | null;
   blockedBy: string;
+  recurrence: string;
   userId: string;
   createdAt: Date;
   updatedAt: Date;
@@ -51,6 +52,7 @@ function serialize(t: {
     trackedMs: t.trackedMs,
     timerStartedAt: t.timerStartedAt ? t.timerStartedAt.toISOString() : null,
     blockedBy,
+    recurrence: (t.recurrence as Task["recurrence"]) || "none",
     userId: t.userId,
     createdAt: t.createdAt.toISOString(),
     updatedAt: t.updatedAt.toISOString(),
@@ -166,6 +168,32 @@ export async function PUT(
           .slice(0, 10);
       }
       data.blockedBy = JSON.stringify(blockedBy);
+    }
+
+    // Recurrence.
+    if (body.recurrence !== undefined) {
+      const valid = ["none", "daily", "weekly", "monthly"];
+      data.recurrence = valid.includes(body.recurrence)
+        ? body.recurrence
+        : "none";
+    }
+
+    // When marking a recurring task done, advance the due date + reopen.
+    if (body.done === true && existing.recurrence !== "none" && existing.dueDate) {
+      const d = new Date(existing.dueDate);
+      switch (existing.recurrence) {
+        case "daily":
+          d.setDate(d.getDate() + 1);
+          break;
+        case "weekly":
+          d.setDate(d.getDate() + 7);
+          break;
+        case "monthly":
+          d.setMonth(d.getMonth() + 1);
+          break;
+      }
+      data.dueDate = d;
+      data.done = false; // reopen with the new due date
     }
 
     const updated = await db.task.update({
