@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Check, Pencil, Trash2, Clock, Copy, Archive } from "lucide-react";
+import { Check, Pencil, Trash2, Clock, Copy, Archive, GripVertical, ListChecks } from "lucide-react";
 import { motion } from "framer-motion";
 import { cn } from "@/lib/utils";
 import type { Priority, Task } from "@/lib/types";
@@ -67,6 +67,10 @@ export function TaskRow({
   onTagClick,
   activeTag,
   onOpenDetail,
+  subtaskCount = 0,
+  subtaskDone = 0,
+  dragHandleProps,
+  isDragging = false,
 }: {
   task: Task;
   onToggle: () => void;
@@ -80,6 +84,10 @@ export function TaskRow({
   onTagClick?: (tag: string) => void;
   activeTag?: string | null;
   onOpenDetail?: () => void;
+  subtaskCount?: number;
+  subtaskDone?: number;
+  dragHandleProps?: Record<string, unknown>;
+  isDragging?: boolean;
 }) {
   const ps = priorityStyles[task.priority];
   const due = dueInfo(task.dueDate);
@@ -105,7 +113,8 @@ export function TaskRow({
       className={cn(
         "brutal-card brutal-press relative flex items-start gap-3 p-3 sm:items-center sm:gap-4 sm:p-4",
         task.done && "bg-muted",
-        due?.overdue && !task.done && "border-l-[6px] border-l-[var(--pink)]"
+        due?.overdue && !task.done && "border-l-[6px] border-l-[var(--pink)]",
+        isDragging && "opacity-60 shadow-brutal-lg ring-2 ring-[var(--blue)]"
       )}
     >
       {/* DONE stamp overlay */}
@@ -117,6 +126,18 @@ export function TaskRow({
             </span>
           </span>
         </div>
+      )}
+
+      {/* Drag handle (only when reorderable + not in select mode) */}
+      {dragHandleProps && !selectMode && (
+        <button
+          type="button"
+          aria-label="Drag to reorder"
+          className="mt-0.5 flex size-7 shrink-0 cursor-grab items-center justify-center text-muted-foreground hover:text-foreground active:cursor-grabbing sm:mt-0"
+          {...dragHandleProps}
+        >
+          <GripVertical className="size-4" />
+        </button>
       )}
 
       {/* Selection checkbox (only in select mode) */}
@@ -198,6 +219,12 @@ export function TaskRow({
               </button>
             );
           })}
+          {subtaskCount > 0 && (
+            <span className="brutal-tag inline-flex items-center gap-1 bg-muted text-foreground">
+              <ListChecks className="size-3" />
+              {subtaskDone}/{subtaskCount}
+            </span>
+          )}
         </div>
 
         {task.description && (

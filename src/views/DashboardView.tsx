@@ -32,6 +32,7 @@ import {
 } from "@/components/tasks/FilterBar";
 import { SortBar, type SortKey } from "@/components/tasks/SortBar";
 import { TaskRow } from "@/components/tasks/TaskRow";
+import { SortableTaskList } from "@/components/tasks/SortableTaskList";
 import { TaskModal } from "@/components/tasks/TaskModal";
 import { ConfirmDeleteDialog } from "@/components/tasks/ConfirmDeleteDialog";
 import { ConfirmClearDialog } from "@/components/tasks/ConfirmClearDialog";
@@ -70,12 +71,14 @@ export function DashboardView() {
     archiveTask,
     restoreTask,
     createSubtask,
+    reorderTasks,
+    bulkArchive,
   } = useTasks(true);
   const { toast } = useToast();
 
   const [status, setStatus] = useState<StatusFilter>("all");
   const [priority, setPriority] = useState<PriorityFilter>("all");
-  const [sort, setSort] = useState<SortKey>("created-desc");
+  const [sort, setSort] = useState<SortKey>("manual");
   const [query, setQuery] = useState("");
   const [modalOpen, setModalOpen] = useState(false);
   const [editing, setEditing] = useState<Task | null>(null);
@@ -172,6 +175,8 @@ export function DashboardView() {
       if (a.done !== b.done) return a.done ? 1 : -1;
 
       switch (sort) {
+        case "manual":
+          return a.order - b.order;
         case "created-desc":
           return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
         case "created-asc":
@@ -278,6 +283,17 @@ export function DashboardView() {
     const ids = Array.from(selectedIds);
     await bulkDelete(ids);
     exitSelectMode();
+  };
+
+  const handleBulkArchive = async () => {
+    const ids = Array.from(selectedIds);
+    await bulkArchive(ids);
+    exitSelectMode();
+  };
+
+  const handleReorder = async (orderedIds: string[]) => {
+    setSort("manual");
+    await reorderTasks(orderedIds);
   };
 
   // Cmd/Ctrl+K toggles the command palette
@@ -619,27 +635,22 @@ export function DashboardView() {
           ) : filtered.length === 0 ? (
             <EmptyState onCreate={openCreate} hasTasks={tasks.length > 0} />
           ) : (
-            <div className="flex flex-col gap-4">
-              <AnimatePresence initial={false}>
-                {filtered.map((task) => (
-                  <TaskRow
-                    key={task.id}
-                    task={task}
-                    onToggle={() => toggleDone(task)}
-                    onEdit={() => openEdit(task)}
-                    onDelete={() => setDeleting(task)}
-                    onDuplicate={() => duplicateTask(task)}
-                    onArchive={() => archiveTask(task.id)}
-                    selectMode={selectMode}
-                    selected={selectedIds.has(task.id)}
-                    onSelectToggle={() => toggleSelect(task.id)}
-                    onTagClick={handleTagClick}
-                    activeTag={activeTag}
-                    onOpenDetail={() => openDetail(task)}
-                  />
-                ))}
-              </AnimatePresence>
-            </div>
+            <SortableTaskList
+              tasks={filtered}
+              allTasks={tasks}
+              onReorder={handleReorder}
+              onToggle={toggleDone}
+              onEdit={openEdit}
+              onDelete={setDeleting}
+              onDuplicate={duplicateTask}
+              onArchive={(id) => archiveTask(id)}
+              onOpenDetail={openDetail}
+              onTagClick={handleTagClick}
+              activeTag={activeTag}
+              selectMode={selectMode}
+              selectedIds={selectedIds}
+              onSelectToggle={toggleSelect}
+            />
           )}
         </section>
 
@@ -649,6 +660,7 @@ export function DashboardView() {
             <BulkActionBar
               count={selectedCount}
               onComplete={handleBulkComplete}
+              onArchive={handleBulkArchive}
               onDelete={handleBulkDelete}
               onCancel={exitSelectMode}
             />
@@ -742,11 +754,13 @@ export function DashboardView() {
 function BulkActionBar({
   count,
   onComplete,
+  onArchive,
   onDelete,
   onCancel,
 }: {
   count: number;
   onComplete: () => void;
+  onArchive: () => void;
   onDelete: () => void;
   onCancel: () => void;
 }) {
@@ -766,6 +780,10 @@ function BulkActionBar({
           <BrutalButton size="sm" variant="ink" onClick={onComplete}>
             <Check className="size-3.5" />
             Complete
+          </BrutalButton>
+          <BrutalButton size="sm" onClick={onArchive}>
+            <Archive className="size-3.5" />
+            Archive
           </BrutalButton>
           <BrutalButton size="sm" variant="danger" onClick={onDelete}>
             <Trash2 className="size-3.5" />

@@ -178,7 +178,9 @@ export function useTasks(enabled: boolean) {
         p.map((t) => (ids.includes(t.id) ? { ...t, done } : t))
       );
       try {
-        await Promise.all(ids.map((id) => taskApi.update(id, { done })));
+        for (const id of ids) {
+          await taskApi.update(id, { done });
+        }
         toast({
           title: `${ids.length} task${ids.length === 1 ? "" : "s"} ${
             done ? "completed" : "reopened"
@@ -205,7 +207,9 @@ export function useTasks(enabled: boolean) {
       const prev = tasks;
       setTasks((p) => p.filter((t) => !ids.includes(t.id)));
       try {
-        await Promise.all(ids.map((id) => taskApi.remove(id)));
+        for (const id of ids) {
+          await taskApi.remove(id);
+        }
         toast({ title: `${ids.length} task${ids.length === 1 ? "" : "s"} deleted` });
       } catch (err) {
         setTasks(prev);
@@ -284,6 +288,58 @@ export function useTasks(enabled: boolean) {
     [toast]
   );
 
+  const reorderTasks = useCallback(
+    async (orderedIds: string[]) => {
+      // Optimistic: update local order immediately.
+      const orderMap = new Map(orderedIds.map((id, i) => [id, i]));
+      setTasks((prev) =>
+        prev.map((t) =>
+          orderMap.has(t.id) ? { ...t, order: orderMap.get(t.id)! } : t
+        )
+      );
+      try {
+        await taskApi.reorder(orderedIds);
+      } catch (err) {
+        // Rollback by refreshing from server.
+        const message =
+          err instanceof Error ? err.message : "Failed to reorder tasks.";
+        toast({
+          title: "Reorder failed",
+          description: message,
+          variant: "destructive",
+        });
+        refresh();
+      }
+    },
+    [toast, refresh]
+  );
+
+  const bulkArchive = useCallback(
+    async (ids: string[]) => {
+      if (ids.length === 0) return;
+      const prev = tasks;
+      setTasks((p) => p.filter((t) => !ids.includes(t.id)));
+      try {
+        // Sequential to avoid dev-server compile races.
+        for (const id of ids) {
+          await taskApi.update(id, { archived: true });
+        }
+        toast({ title: `${ids.length} task${ids.length === 1 ? "" : "s"} archived` });
+      } catch (err) {
+        setTasks(prev);
+        const message =
+          err instanceof Error ? err.message : "Failed to archive tasks.";
+        toast({
+          title: "Bulk archive failed",
+          description: message,
+          variant: "destructive",
+        });
+        throw err;
+      }
+    },
+    [tasks, toast]
+  );
+
   return {
     tasks,
     loading,
@@ -300,5 +356,7 @@ export function useTasks(enabled: boolean) {
     archiveTask,
     restoreTask,
     createSubtask,
+    reorderTasks,
+    bulkArchive,
   };
 }

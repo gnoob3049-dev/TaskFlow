@@ -3,6 +3,7 @@
 import { cn } from "@/lib/utils";
 
 export type SortKey =
+  | "manual"
   | "created-desc"
   | "created-asc"
   | "due-asc"
@@ -15,6 +16,7 @@ interface SortBarProps {
 }
 
 const options: { value: SortKey; label: string }[] = [
+  { value: "manual", label: "Manual" },
   { value: "created-desc", label: "Newest" },
   { value: "created-asc", label: "Oldest" },
   { value: "due-asc", label: "Due date" },

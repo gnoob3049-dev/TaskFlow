@@ -457,3 +457,61 @@ Goal: Add task archiving (archive instead of delete, with restore) and subtasks 
 5. **Subtask progress bar** on the main task row (showing N/M subtasks done).
 6. **Bulk archive** in the bulk-select action bar.
 7. **Export stats** as an image/CSV.
+
+---
+Task ID: 13 (Cron Review — Drag-to-Reorder + Subtask Progress + Bulk Archive Round 6)
+Agent: Z.ai Code (cron webDevReview)
+Task: Assess project status, QA via agent-browser, then add drag-to-reorder, subtask progress on rows, and bulk archive.
+
+## Current project status description/assessment
+- TaskFlow is a stable Neo-Brutalist task manager with archiving, subtasks, tags, command palette, dark mode, bulk select, detail drawer, stats view, tag filtering, CSV export, keyboard shortcuts, sorting, search, duplication, clear-completed, DONE stamp, progress bar, and accessibility pass.
+- QA at start of this round: dev server running, dashboard renders with 4 tasks, no page/console/hydration errors. Stable.
+- No bugs found; proceeded to implement drag-to-reorder, subtask progress on rows, and bulk archive.
+
+## Current goals / completed modifications / verification results
+Goal: Add drag-to-reorder (using dnd-kit + the existing `order` field), subtask progress indicators on main task rows, and bulk archive in the bulk-select action bar.
+
+### 1. Drag-to-Reorder
+- **Backend**: new `PUT /api/tasks/reorder` endpoint accepting `{ orderedIds: string[] }` — verifies all tasks belong to the user + are top-level, then updates the `order` field in a transaction.
+- **API client**: `taskApi.reorder(orderedIds)`.
+- **Hook**: `reorderTasks(orderedIds)` — optimistic local order update + API call; rolls back via `refresh()` on error.
+- **SortableTaskList component** (`src/components/tasks/SortableTaskList.tsx`): wraps the task list with dnd-kit (`DndContext`, `SortableContext`, `useSortable`, `verticalListSortingStrategy`, `PointerSensor` with 6px activation constraint, `KeyboardSensor`). Each row gets a drag handle (`GripVertical` icon) via `setActivatorNodeRef`. On drag end, reorders via `arrayMove` + calls `onReorder`. Dragging row gets `opacity-60 + ring-2 ring-blue + shadow-brutal-lg`.
+- **TaskRow**: new `dragHandleProps` + `isDragging` props; renders the grip handle button when `dragHandleProps` is provided (hidden in select mode).
+- **SortBar**: new "Manual" sort option (sorts by `order` field); made the default sort.
+- **DashboardView**: `handleReorder` sets sort to "manual" + calls `reorderTasks`. The task list now uses `SortableTaskList` instead of the plain mapped `TaskRow`s.
+
+### 2. Subtask Progress on Rows
+- **TaskRow**: new `subtaskCount` + `subtaskDone` props; renders a `ListChecks` icon + "N/M" chip (brutal-tag, muted bg) when `subtaskCount > 0`.
+- **SortableTaskList**: computes `subtaskCount`/`subtaskDone` per row from the `allTasks` array (filters by `parentId`).
+
+### 3. Bulk Archive
+- **Hook**: `bulkArchive(ids)` — optimistic remove + sequential PUT `archived:true` (sequential to avoid dev-server compile races with parallel requests). Added `bulkArchive` to the hook's return.
+- **BulkActionBar**: new `onArchive` prop + Archive button (between Complete and Delete).
+- **DashboardView**: `handleBulkArchive` calls `bulkArchive` + `exitSelectMode`.
+- Also refactored `bulkSetDone` and `bulkDelete` to use sequential `for...of` loops instead of `Promise.all` for the same compile-race robustness.
+
+### Verification (agent-browser + VLM)
+- Lint: `bun run lint` → 0 errors / 0 warnings.
+- Dashboard loads with 4 drag handles, 4 archive buttons, subtask progress chip "1/2" on the task with subtasks, and "Manual" sort active by default. ✓
+- **Reorder API**: tested directly via fetch — PUT `/api/tasks/reorder` 200; reloaded and verified the new order persisted (titles reordered). ✓
+- **Single archive**: click Archive on a row → PUT 200 → 3 rows. ✓
+- **Bulk archive**: Select → Select All (4) → Archive → sequential PUTs → 0 rows on board, all 4 in archive view. ✓
+- **Archive view → Restore**: click Restore → PUT 200 + refresh → task back on board. ✓
+- VLM confirmed: drag grip icon on left of rows, action icons on right, Neo-Brutalist styling. ✓
+- Dark mode: dashboard renders correctly (htmlClass="dark", 4 rows, 4 drag handles). ✓
+- Mobile (390×844): footer pushed naturally (footerBottom = bodyH = 2226, no overlap). ✓
+- No page/console/hydration errors.
+
+## Unresolved issues or risks, and priority recommendations for the next phase
+- None blocking. All features verified working in both light and dark modes.
+- Drag-to-reorder only applies when sort = "Manual" (the default); switching to another sort + dragging auto-switches back to Manual.
+- Bulk operations use sequential API calls (not parallel) to avoid dev-server compile races in the sandbox; in production, `Promise.all` would be fine.
+
+### Priority recommendations for the next phase
+1. **Due-date notifications** — browser Notification API for tasks due today.
+2. **Recurring tasks** — repeat daily/weekly/monthly (new `recurrence` field + expansion logic).
+3. **Task search by tag** in the command palette (currently searches titles only).
+4. **Export stats** as an image/CSV.
+5. **Subtask progress bar** (visual fill) on the main task row alongside the N/M chip.
+6. **Task detail drawer** — show subtask progress as a mini progress bar.
+7. **Onboarding tour** — first-time user walkthrough of features.

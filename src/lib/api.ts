@@ -57,6 +57,9 @@ export const taskApi = {
     await api.delete(`/tasks/${id}`);
     return id;
   },
+  reorder: async (orderedIds: string[]) => {
+    await api.put("/tasks/reorder", { orderedIds });
+  },
 };
 
 export { api };
