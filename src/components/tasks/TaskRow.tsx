@@ -1,11 +1,11 @@
 "use client";
 
-import { useState } from "react";
-import { Check, Pencil, Trash2, Clock, Copy, Archive, GripVertical, ListChecks } from "lucide-react";
+import { useState, useEffect } from "react";
+import { Check, Pencil, Trash2, Clock, Copy, Archive, GripVertical, ListChecks, Play, Square, Lock } from "lucide-react";
 import { motion } from "framer-motion";
 import { cn } from "@/lib/utils";
 import type { Priority, Task } from "@/lib/types";
-import { tagColor } from "@/lib/types";
+import { tagColor, formatDuration, liveTrackedMs, isBlocked } from "@/lib/types";
 
 const priorityStyles: Record<
   Priority,
@@ -61,6 +61,8 @@ export function TaskRow({
   onDelete,
   onDuplicate,
   onArchive,
+  onTimerToggle,
+  allTasks = [],
   selectMode = false,
   selected = false,
   onSelectToggle,
@@ -78,6 +80,8 @@ export function TaskRow({
   onDelete: () => void;
   onDuplicate: () => void;
   onArchive: () => void;
+  onTimerToggle?: () => void;
+  allTasks?: Task[];
   selectMode?: boolean;
   selected?: boolean;
   onSelectToggle?: () => void;
@@ -91,8 +95,16 @@ export function TaskRow({
 }) {
   const ps = priorityStyles[task.priority];
   const due = dueInfo(task.dueDate);
+  const blocked = isBlocked(task, allTasks);
   // Show the DONE stamp briefly when a task is marked complete.
   const [showStamp, setShowStamp] = useState(false);
+  // Live timer tick.
+  const [, setTick] = useState(0);
+  useEffect(() => {
+    if (!task.timerStartedAt) return;
+    const interval = setInterval(() => setTick((t) => t + 1), 1000);
+    return () => clearInterval(interval);
+  }, [task.timerStartedAt]);
 
   const handleToggle = () => {
     if (!task.done) {
@@ -225,6 +237,25 @@ export function TaskRow({
               {subtaskDone}/{subtaskCount}
             </span>
           )}
+          {blocked && (
+            <span className="brutal-tag inline-flex items-center gap-1 bg-foreground text-background">
+              <Lock className="size-3" />
+              Blocked
+            </span>
+          )}
+          {(task.trackedMs > 0 || task.timerStartedAt) && (
+            <span
+              className={cn(
+                "brutal-tag inline-flex items-center gap-1 tabular-nums",
+                task.timerStartedAt
+                  ? "bg-[var(--pink)] text-white animate-brutal-blink"
+                  : "bg-muted text-foreground"
+              )}
+            >
+              <Clock className="size-3" />
+              {formatDuration(liveTrackedMs(task))}
+            </span>
+          )}
         </div>
 
         {/* Subtask progress bar */}
@@ -258,6 +289,24 @@ export function TaskRow({
 
       {/* Actions */}
       <div className="flex shrink-0 items-center gap-2">
+        {onTimerToggle && !task.done && (
+          <button
+            type="button"
+            onClick={onTimerToggle}
+            aria-label={task.timerStartedAt ? "Stop timer" : "Start timer"}
+            aria-pressed={Boolean(task.timerStartedAt)}
+            className={cn(
+              "brutal-btn flex size-9 items-center justify-center !px-0 shadow-brutal-xs",
+              task.timerStartedAt && "brutal-btn-danger"
+            )}
+          >
+            {task.timerStartedAt ? (
+              <Square className="size-4" />
+            ) : (
+              <Play className="size-4" />
+            )}
+          </button>
+        )}
         <button
           type="button"
           onClick={onDuplicate}

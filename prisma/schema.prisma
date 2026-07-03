@@ -22,19 +22,24 @@ model User {
 }
 
 model Task {
-  id          String   @id @default(cuid())
-  title       String
-  description String?
-  dueDate     DateTime?
-  priority    String   @default("Medium") // Low | Medium | High
-  done        Boolean  @default(false)
-  archived    Boolean  @default(false)
-  tags        String   @default("[]") // JSON-encoded string[] (SQLite has no array type)
-  parentId    String? // null = top-level task; set = this is a subtask
-  order       Int      @default(0) // for manual drag-to-reorder
-  userId      String
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+  id              String   @id @default(cuid())
+  title           String
+  description     String?
+  dueDate         DateTime?
+  priority        String   @default("Medium") // Low | Medium | High
+  done            Boolean  @default(false)
+  archived        Boolean  @default(false)
+  tags            String   @default("[]") // JSON-encoded string[] (SQLite has no array type)
+  parentId        String? // null = top-level task; set = this is a subtask
+  order           Int      @default(0) // for manual drag-to-reorder
+  // Time tracking
+  trackedMs       Int      @default(0) // accumulated tracked time in ms
+  timerStartedAt  DateTime? // null = timer stopped; set = timer running since this timestamp
+  // Dependencies: comma-separated task IDs that must be done before this task
+  blockedBy       String   @default("") // JSON-encoded string[] of task IDs
+  userId          String
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
 
   user   User  @relation(fields: [userId], references: [id], onDelete: Cascade)
   parent Task? @relation("Subtasks", fields: [parentId], references: [id], onDelete: Cascade)

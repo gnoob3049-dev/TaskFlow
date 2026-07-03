@@ -18,6 +18,9 @@ export interface Task {
   tags: string[];
   parentId: string | null;
   order: number;
+  trackedMs: number;
+  timerStartedAt: string | null;
+  blockedBy: string[];
   userId: string;
   createdAt: string;
   updatedAt: string;
@@ -37,6 +40,8 @@ export interface TaskInput {
   archived?: boolean;
   tags?: string[];
   parentId?: string | null;
+  timerAction?: "start" | "stop" | "reset";
+  blockedBy?: string[];
 }
 
 export const PRIORITIES: Priority[] = ["Low", "Medium", "High"];
@@ -55,4 +60,31 @@ export function tagColor(tag: string): (typeof TAG_COLORS)[number] {
   let h = 0;
   for (let i = 0; i < tag.length; i++) h = (h * 31 + tag.charCodeAt(i)) | 0;
   return TAG_COLORS[Math.abs(h) % TAG_COLORS.length];
+}
+
+/** Format milliseconds as H:MM:SS or MM:SS. */
+export function formatDuration(ms: number): string {
+  const totalSeconds = Math.floor(ms / 1000);
+  const h = Math.floor(totalSeconds / 3600);
+  const m = Math.floor((totalSeconds % 3600) / 60);
+  const s = totalSeconds % 60;
+  if (h > 0) {
+    return `${h}:${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
+  }
+  return `${m}:${String(s).padStart(2, "0")}`;
+}
+
+/** Compute the live tracked time including a running timer. */
+export function liveTrackedMs(task: Task): number {
+  if (!task.timerStartedAt) return task.trackedMs;
+  return task.trackedMs + (Date.now() - new Date(task.timerStartedAt).getTime());
+}
+
+/** Check if a task is blocked by incomplete dependencies. */
+export function isBlocked(task: Task, allTasks: Task[]): boolean {
+  if (task.blockedBy.length === 0) return false;
+  return task.blockedBy.some((id) => {
+    const dep = allTasks.find((t) => t.id === id);
+    return dep ? !dep.done : false;
+  });
 }

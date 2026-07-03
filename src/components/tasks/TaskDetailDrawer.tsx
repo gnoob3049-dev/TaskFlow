@@ -16,6 +16,7 @@ import {
   Archive,
   Plus,
   ListChecks,
+  Lock,
 } from "lucide-react";
 import {
   Select,
@@ -29,6 +30,9 @@ import { cn } from "@/lib/utils";
 import {
   PRIORITIES,
   tagColor,
+  formatDuration,
+  liveTrackedMs,
+  isBlocked,
   type Priority,
   type Task,
 } from "@/lib/types";
@@ -36,6 +40,7 @@ import {
 interface TaskDetailDrawerProps {
   task: Task | null;
   subtasks: Task[];
+  allTasks: Task[];
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onUpdate: (id: string, input: Partial<Task>) => Promise<void>;
@@ -44,6 +49,9 @@ interface TaskDetailDrawerProps {
   onDuplicate: (task: Task) => void;
   onArchive: (task: Task) => void;
   onCreateSubtask: (parentId: string, title: string) => Promise<void>;
+  onTimerToggle: (task: Task) => void;
+  onResetTimer: (id: string) => void;
+  onSetBlockedBy: (id: string, blockedBy: string[]) => Promise<void>;
   onTagClick?: (tag: string) => void;
 }
 
@@ -74,6 +82,7 @@ function formatCreated(iso: string): string {
 export function TaskDetailDrawer({
   task,
   subtasks,
+  allTasks,
   open,
   onOpenChange,
   onUpdate,
@@ -82,6 +91,9 @@ export function TaskDetailDrawer({
   onDuplicate,
   onArchive,
   onCreateSubtask,
+  onTimerToggle,
+  onResetTimer,
+  onSetBlockedBy,
   onTagClick,
 }: TaskDetailDrawerProps) {
   const [editTitle, setEditTitle] = useState(false);
@@ -89,6 +101,14 @@ export function TaskDetailDrawer({
   const [editDesc, setEditDesc] = useState(false);
   const [descDraft, setDescDraft] = useState("");
   const [newSubtask, setNewSubtask] = useState("");
+  const [, setTick] = useState(0);
+
+  // Live timer tick.
+  useEffect(() => {
+    if (!task?.timerStartedAt) return;
+    const interval = setInterval(() => setTick((t) => t + 1), 1000);
+    return () => clearInterval(interval);
+  }, [task?.timerStartedAt]);
 
   // Sync drafts when the displayed task changes.
   useEffect(() => {
@@ -360,6 +380,101 @@ export function TaskDetailDrawer({
                 <div className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-widest text-muted-foreground">
                   <Clock className="size-3" />
                   Created {formatCreated(task.createdAt)}
+                </div>
+              </section>
+
+              {/* Time tracking */}
+              <section>
+                <div className="mb-2 flex items-center gap-1.5">
+                  <Clock className="size-3.5 text-muted-foreground" />
+                  <span className="font-display text-[10px] uppercase tracking-[0.2em] text-muted-foreground">
+                    Time Tracking
+                  </span>
+                </div>
+                <div className="brutal-card flex items-center justify-between p-3 shadow-brutal-xs">
+                  <span
+                    className={cn(
+                      "font-display text-2xl tabular-nums",
+                      task.timerStartedAt && "text-[var(--pink)] animate-brutal-blink"
+                    )}
+                  >
+                    {task ? formatDuration(liveTrackedMs(task)) : "0:00"}
+                  </span>
+                  <div className="flex gap-2">
+                    <BrutalButton
+                      size="sm"
+                      variant={task.timerStartedAt ? "danger" : "primary"}
+                      onClick={() => onTimerToggle(task)}
+                    >
+                      {task.timerStartedAt ? "Stop" : "Start"}
+                    </BrutalButton>
+                    <BrutalButton
+                      size="sm"
+                      onClick={() => onResetTimer(task.id)}
+                      disabled={task.trackedMs === 0 && !task.timerStartedAt}
+                    >
+                      Reset
+                    </BrutalButton>
+                  </div>
+                </div>
+              </section>
+
+              {/* Dependencies */}
+              <section>
+                <div className="mb-2 flex items-center gap-1.5">
+                  <Lock className="size-3.5 text-muted-foreground" />
+                  <span className="font-display text-[10px] uppercase tracking-[0.2em] text-muted-foreground">
+                    Blocked By
+                  </span>
+                  {isBlocked(task, allTasks) && (
+                    <span className="brutal-tag bg-foreground text-background">
+                      Blocked
+                    </span>
+                  )}
+                </div>
+                <div className="space-y-1.5">
+                  {allTasks
+                    .filter(
+                      (t) =>
+                        t.id !== task.id &&
+                        !t.parentId &&
+                        !t.archived
+                    )
+                    .slice(0, 8)
+                    .map((dep) => {
+                      const checked = task.blockedBy.includes(dep.id);
+                      return (
+                        <label
+                          key={dep.id}
+                          className="flex cursor-pointer items-center gap-2"
+                        >
+                          <input
+                            type="checkbox"
+                            checked={checked}
+                            onChange={async (e) => {
+                              const next = e.target.checked
+                                ? [...task.blockedBy, dep.id]
+                                : task.blockedBy.filter((id) => id !== dep.id);
+                              await onSetBlockedBy(task.id, next);
+                            }}
+                            className="brutal-check"
+                          />
+                          <span
+                            className={cn(
+                              "text-sm font-medium",
+                              dep.done && "text-muted-foreground line-through"
+                            )}
+                          >
+                            {dep.title}
+                          </span>
+                          {dep.done && (
+                            <span className="brutal-tag bg-[var(--yellow)] text-black">
+                              ✓
+                            </span>
+                          )}
+                        </label>
+                      );
+                    })}
                 </div>
               </section>
 

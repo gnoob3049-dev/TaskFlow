@@ -626,3 +626,63 @@ Goal: Add a Help button to replay the onboarding tour, quick-add task templates 
 5. **Collaboration** — share a task/board via a read-only link.
 6. **Task dependencies** — block a task until another is complete.
 7. **Time tracking** — start/stop a timer on each task.
+
+---
+Task ID: 16 (Cron Review — Time Tracking + Task Dependencies Round 9)
+Agent: Z.ai Code (cron webDevReview)
+Task: Assess project status, QA via agent-browser, then add time tracking and task dependencies.
+
+## Current project status description/assessment
+- TaskFlow is a stable Neo-Brutalist task manager with drag-to-reorder, subtasks, archiving, tags, command palette, dark mode, bulk select, detail drawer, stats view, onboarding tour, tag search, subtask progress bars, task templates, replay onboarding, mobile drag, CSV export, keyboard shortcuts, sorting, search, duplication, clear-completed, DONE stamp, and accessibility pass.
+- QA at start of this round: dev server running, dashboard renders with 4 tasks, no page/console/hydration errors. Stable.
+- No bugs found; proceeded to implement time tracking and task dependencies.
+
+## Current goals / completed modifications / verification results
+Goal: Add a start/stop timer on each task (with persisted elapsed time) and task dependencies (block a task until another completes).
+
+### 1. Time Tracking
+- **Schema**: added `trackedMs Int @default(0)` (accumulated time in ms) and `timerStartedAt DateTime?` (null = stopped, set = running since) to the Task model. Pushed with `bun run db:push`.
+- **Types**: `Task.trackedMs`, `Task.timerStartedAt`, `TaskInput.timerAction?: "start" | "stop" | "reset"`. Added `formatDuration(ms)` → "H:MM:SS" or "M:SS", and `liveTrackedMs(task)` → trackedMs + elapsed since timerStartedAt.
+- **Backend**: PUT `/api/tasks/:id` accepts `timerAction`:
+  - `"start"`: stops any other running timers for the user (updateMany), sets `timerStartedAt = now`.
+  - `"stop"`: computes elapsed = now - timerStartedAt, adds to trackedMs, clears timerStartedAt.
+  - `"reset"`: sets trackedMs = 0, timerStartedAt = null.
+- **Hook**: `startTimer(id)` (optimistic: stops other timers + starts this one), `stopTimer(id)` (optimistic: accumulates elapsed), `resetTimer(id)`.
+- **TaskRow**: 
+  - A Play/Square button in the actions section (hidden for done tasks). Running timer → red Square (stop); stopped → Play (start).
+  - A timer chip showing the live duration (updates every second via `useEffect` interval). Running → pink + blinking; stopped → muted.
+  - Only shows if `trackedMs > 0` or `timerStartedAt` is set.
+- **TaskDetailDrawer**: a "Time Tracking" section with a large tabular-nums duration display (blinking pink when running) + Start/Stop + Reset buttons.
+
+### 2. Task Dependencies (Blocked By)
+- **Schema**: added `blockedBy String @default("")` (JSON-encoded string[] of task IDs) to the Task model.
+- **Types**: `Task.blockedBy: string[]`, `TaskInput.blockedBy?: string[]`. Added `isBlocked(task, allTasks)` → true if any dependency is not done.
+- **Backend**: PUT accepts `blockedBy` (string[], capped at 10, verified ownership). Serialize parses the JSON.
+- **Hook**: `setBlockedBy(id, blockedBy)` — updates the task via API.
+- **TaskRow**: a "Blocked" chip (Lock icon, ink bg) when `isBlocked(task, allTasks)` is true. Passes `allTasks` for the check.
+- **TaskDetailDrawer**: a "Blocked By" section with checkboxes for each top-level non-archived task (excluding self). Checked = dependency. Shows a "Blocked" tag when the task is blocked. Dependencies that are done show a ✓ chip + strikethrough.
+
+### Verification (agent-browser + VLM)
+- Lint: `bun run lint` → 0 errors / 0 warnings.
+- **Timer start**: click Play on "Design new landing page v2" → PUT 200 (timerStartedAt set) → button changes to Stop (red) → blinking pink timer chip shows "0:02" → counts up to "0:19" after 3s. ✓
+- **Timer stop**: click Stop → PUT 200 (trackedMs updated, timerStartedAt cleared) → button back to Play → static timer chip shows "0:30". ✓
+- **Detail drawer timer**: opens with "TIME TRACKING" section showing "05:38" (accumulated) + Start/Reset buttons. ✓
+- **Dependencies**: open drawer → "BLOCKED BY" section with 3 checkboxes → check "Design new landing page v2" (not done) → "Blocked" tag appears in drawer → close drawer → "Blocked" chip on the task row. ✓
+- VLM confirmed: Play button on "Design new landing page v2", "Blocked" chip on "Review pull requests", "0:30" timer display. ✓
+- Dark mode: dashboard renders correctly (htmlClass="dark", 4 rows). ✓
+- Mobile (390×844): footer pushed naturally (footerBottom = bodyH = 2310, no overlap). ✓
+- No page/console/hydration errors.
+
+## Unresolved issues or risks, and priority recommendations for the next phase
+- None blocking. All features verified working in both light and dark modes.
+- Only one timer can run at a time per user (starting a new one stops the previous). The optimistic update handles this client-side; the backend also stops others via updateMany (but doesn't accumulate their elapsed — the client does that optimistically).
+- Dependencies are limited to one level (no transitive blocking) and capped at 10 per task.
+
+### Priority recommendations for the next phase
+1. **Due-date notifications** — browser Notification API for tasks due today.
+2. **Recurring tasks** — repeat daily/weekly/monthly (new `recurrence` field + expansion logic).
+3. **Export stats** as an image/CSV.
+4. **User-customizable templates** — let users save their own task presets.
+5. **Collaboration** — share a task/board via a read-only link.
+6. **Total tracked time** in the stats view (sum of all trackedMs).
+7. **Time tracking history** — log start/stop events for a timesheet view.

@@ -37,6 +37,7 @@ interface SortableTaskListProps {
   selectMode: boolean;
   selectedIds: Set<string>;
   onSelectToggle: (id: string) => void;
+  onTimerToggle: (task: Task) => void;
 }
 
 export function SortableTaskList({
@@ -54,6 +55,7 @@ export function SortableTaskList({
   selectMode,
   selectedIds,
   onSelectToggle,
+  onTimerToggle,
 }: SortableTaskListProps) {
   const [activeId, setActiveId] = useState<string | null>(null);
 
@@ -95,6 +97,7 @@ export function SortableTaskList({
             <SortableTaskRow
               key={task.id}
               task={task}
+              allTasks={allTasks}
               subtaskCount={allTasks.filter((t) => t.parentId === task.id).length}
               subtaskDone={allTasks.filter((t) => t.parentId === task.id && t.done).length}
               isDragging={activeId === task.id}
@@ -109,6 +112,7 @@ export function SortableTaskList({
               selectMode={selectMode}
               selected={selectedIds.has(task.id)}
               onSelectToggle={() => onSelectToggle(task.id)}
+              onTimerToggle={() => onTimerToggle(task)}
             />
           ))}
         </div>
@@ -128,6 +132,7 @@ function SortableTaskRow({
   isDragging: boolean;
   subtaskCount: number;
   subtaskDone: number;
+  allTasks: Task[];
   onToggle: () => void;
   onEdit: () => void;
   onDelete: () => void;
@@ -139,6 +144,7 @@ function SortableTaskRow({
   selectMode: boolean;
   selected: boolean;
   onSelectToggle: () => void;
+  onTimerToggle: () => void;
 }) {
   const {
     attributes,
@@ -177,6 +183,8 @@ function SortableTaskRow({
         selectMode={props.selectMode}
         selected={props.selected}
         onSelectToggle={props.onSelectToggle}
+        onTimerToggle={props.onTimerToggle}
+        allTasks={props.allTasks}
       />
     </div>
   );

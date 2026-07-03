@@ -340,6 +340,106 @@ export function useTasks(enabled: boolean) {
     [tasks, toast]
   );
 
+  const startTimer = useCallback(
+    async (id: string) => {
+      // Optimistic: stop any other running timers + start this one.
+      const now = new Date().toISOString();
+      setTasks((prev) =>
+        prev.map((t) => {
+          if (t.id === id) return { ...t, timerStartedAt: now };
+          if (t.timerStartedAt) {
+            // Accumulate elapsed for the previously-running timer.
+            const elapsed = Date.now() - new Date(t.timerStartedAt).getTime();
+            return { ...t, trackedMs: t.trackedMs + elapsed, timerStartedAt: null };
+          }
+          return t;
+        })
+      );
+      try {
+        await taskApi.update(id, { timerAction: "start" });
+      } catch (err) {
+        const message =
+          err instanceof Error ? err.message : "Failed to start timer.";
+        toast({
+          title: "Timer error",
+          description: message,
+          variant: "destructive",
+        });
+        refresh();
+      }
+    },
+    [toast, refresh]
+  );
+
+  const stopTimer = useCallback(
+    async (id: string) => {
+      setTasks((prev) =>
+        prev.map((t) => {
+          if (t.id !== id || !t.timerStartedAt) return t;
+          const elapsed = Date.now() - new Date(t.timerStartedAt).getTime();
+          return { ...t, trackedMs: t.trackedMs + elapsed, timerStartedAt: null };
+        })
+      );
+      try {
+        await taskApi.update(id, { timerAction: "stop" });
+      } catch (err) {
+        const message =
+          err instanceof Error ? err.message : "Failed to stop timer.";
+        toast({
+          title: "Timer error",
+          description: message,
+          variant: "destructive",
+        });
+        refresh();
+      }
+    },
+    [toast, refresh]
+  );
+
+  const resetTimer = useCallback(
+    async (id: string) => {
+      setTasks((prev) =>
+        prev.map((t) =>
+          t.id === id ? { ...t, trackedMs: 0, timerStartedAt: null } : t
+        )
+      );
+      try {
+        await taskApi.update(id, { timerAction: "reset" });
+        toast({ title: "Timer reset" });
+      } catch (err) {
+        const message =
+          err instanceof Error ? err.message : "Failed to reset timer.";
+        toast({
+          title: "Timer error",
+          description: message,
+          variant: "destructive",
+        });
+        refresh();
+      }
+    },
+    [toast, refresh]
+  );
+
+  const setBlockedBy = useCallback(
+    async (id: string, blockedBy: string[]) => {
+      try {
+        const updated = await taskApi.update(id, { blockedBy });
+        setTasks((prev) => prev.map((t) => (t.id === id ? updated : t)));
+        return updated;
+      } catch (err) {
+        const message =
+          err instanceof Error ? err.message : "Failed to update dependencies.";
+        toast({
+          title: "Dependency error",
+          description: message,
+          variant: "destructive",
+        });
+        throw err;
+      }
+    },
+    [toast]
+  );
+
   return {
     tasks,
     loading,
@@ -358,5 +458,9 @@ export function useTasks(enabled: boolean) {
     createSubtask,
     reorderTasks,
     bulkArchive,
+    startTimer,
+    stopTimer,
+    resetTimer,
+    setBlockedBy,
   };
 }

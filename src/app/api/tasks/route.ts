@@ -16,6 +16,9 @@ function serialize(t: {
   tags: string;
   parentId: string | null;
   order: number;
+  trackedMs: number;
+  timerStartedAt: Date | null;
+  blockedBy: string;
   userId: string;
   createdAt: Date;
   updatedAt: Date;
@@ -26,6 +29,13 @@ function serialize(t: {
     if (Array.isArray(parsed)) tags = parsed.filter((x) => typeof x === "string").map((x) => x.trim()).filter(Boolean);
   } catch {
     tags = [];
+  }
+  let blockedBy: string[] = [];
+  try {
+    const parsed = JSON.parse(t.blockedBy || "[]");
+    if (Array.isArray(parsed)) blockedBy = parsed.filter((x) => typeof x === "string").filter(Boolean);
+  } catch {
+    blockedBy = [];
   }
   return {
     id: t.id,
@@ -38,6 +48,9 @@ function serialize(t: {
     tags,
     parentId: t.parentId,
     order: t.order,
+    trackedMs: t.trackedMs,
+    timerStartedAt: t.timerStartedAt ? t.timerStartedAt.toISOString() : null,
+    blockedBy,
     userId: t.userId,
     createdAt: t.createdAt.toISOString(),
     updatedAt: t.updatedAt.toISOString(),

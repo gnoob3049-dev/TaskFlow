@@ -16,6 +16,9 @@ function serialize(t: {
   tags: string;
   parentId: string | null;
   order: number;
+  trackedMs: number;
+  timerStartedAt: Date | null;
+  blockedBy: string;
   userId: string;
   createdAt: Date;
   updatedAt: Date;
@@ -26,6 +29,13 @@ function serialize(t: {
     if (Array.isArray(parsed)) tags = parsed.filter((x) => typeof x === "string").map((x) => x.trim()).filter(Boolean);
   } catch {
     tags = [];
+  }
+  let blockedBy: string[] = [];
+  try {
+    const parsed = JSON.parse(t.blockedBy || "[]");
+    if (Array.isArray(parsed)) blockedBy = parsed.filter((x) => typeof x === "string").filter(Boolean);
+  } catch {
+    blockedBy = [];
   }
   return {
     id: t.id,
@@ -38,6 +48,9 @@ function serialize(t: {
     tags,
     parentId: t.parentId,
     order: t.order,
+    trackedMs: t.trackedMs,
+    timerStartedAt: t.timerStartedAt ? t.timerStartedAt.toISOString() : null,
+    blockedBy,
     userId: t.userId,
     createdAt: t.createdAt.toISOString(),
     updatedAt: t.updatedAt.toISOString(),
@@ -118,6 +131,41 @@ export async function PUT(
           .slice(0, 8);
       }
       data.tags = JSON.stringify(tags);
+    }
+
+    // Time tracking: start/stop the timer.
+    if (body.timerAction === "start") {
+      // Stop any other running timers for this user first.
+      await db.task.updateMany({
+        where: { userId: auth.userId, timerStartedAt: { not: null } },
+        data: {
+          timerStartedAt: null,
+          // We can't easily compute elapsed in updateMany, so we'll
+          // handle the accumulated time on the client side for now.
+        },
+      });
+      data.timerStartedAt = new Date();
+    } else if (body.timerAction === "stop") {
+      if (existing.timerStartedAt) {
+        const elapsed = Date.now() - existing.timerStartedAt.getTime();
+        data.trackedMs = existing.trackedMs + elapsed;
+      }
+      data.timerStartedAt = null;
+    } else if (body.timerAction === "reset") {
+      data.trackedMs = 0;
+      data.timerStartedAt = null;
+    }
+
+    // Dependencies (blockedBy).
+    if (body.blockedBy !== undefined) {
+      let blockedBy: string[] = [];
+      if (Array.isArray(body.blockedBy)) {
+        blockedBy = body.blockedBy
+          .filter((x: unknown) => typeof x === "string")
+          .filter(Boolean)
+          .slice(0, 10);
+      }
+      data.blockedBy = JSON.stringify(blockedBy);
     }
 
     const updated = await db.task.update({

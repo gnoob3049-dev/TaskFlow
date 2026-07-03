@@ -75,6 +75,10 @@ export function DashboardView() {
     createSubtask,
     reorderTasks,
     bulkArchive,
+    startTimer,
+    stopTimer,
+    resetTimer,
+    setBlockedBy,
   } = useTasks(true);
   const { toast } = useToast();
 
@@ -296,6 +300,14 @@ export function DashboardView() {
   const handleReorder = async (orderedIds: string[]) => {
     setSort("manual");
     await reorderTasks(orderedIds);
+  };
+
+  const handleTimerToggle = (task: Task) => {
+    if (task.timerStartedAt) {
+      stopTimer(task.id);
+    } else {
+      startTimer(task.id);
+    }
   };
 
   // Cmd/Ctrl+K toggles the command palette
@@ -662,6 +674,7 @@ export function DashboardView() {
               selectMode={selectMode}
               selectedIds={selectedIds}
               onSelectToggle={toggleSelect}
+              onTimerToggle={handleTimerToggle}
             />
           )}
         </section>
@@ -730,6 +743,7 @@ export function DashboardView() {
       <TaskDetailDrawer
         task={detailTask}
         subtasks={detailSubtasks}
+        allTasks={tasks}
         open={detailOpen}
         onOpenChange={setDetailOpen}
         onUpdate={updateTask}
@@ -751,6 +765,9 @@ export function DashboardView() {
           archiveTask(t.id);
         }}
         onCreateSubtask={createSubtask}
+        onTimerToggle={handleTimerToggle}
+        onResetTimer={resetTimer}
+        onSetBlockedBy={setBlockedBy}
         onTagClick={handleTagClick}
       />
 
