@@ -17,7 +17,8 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { cn } from "@/lib/utils";
-import { PRIORITIES, type Priority, type Task } from "@/lib/types";
+import { PRIORITIES, tagColor, type Priority, type Task } from "@/lib/types";
+import { X, Plus } from "lucide-react";
 
 interface TaskModalProps {
   open: boolean;
@@ -28,6 +29,7 @@ interface TaskModalProps {
     description?: string;
     dueDate?: string | null;
     priority: Priority;
+    tags?: string[];
   }) => Promise<void>;
 }
 
@@ -52,6 +54,8 @@ export function TaskModal({
   const [description, setDescription] = useState("");
   const [dueDate, setDueDate] = useState("");
   const [priority, setPriority] = useState<Priority>("Medium");
+  const [tags, setTags] = useState<string[]>([]);
+  const [tagInput, setTagInput] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -61,9 +65,23 @@ export function TaskModal({
       setDescription(initial?.description ?? "");
       setDueDate(toDateInputValue(initial?.dueDate ?? null));
       setPriority((initial?.priority as Priority) ?? "Medium");
+      setTags(initial?.tags ?? []);
+      setTagInput("");
       setError(null);
     }
   }, [open, initial]);
+
+  const addTag = () => {
+    const t = tagInput.trim();
+    if (!t) return;
+    if (tags.includes(t)) {
+      setTagInput("");
+      return;
+    }
+    if (tags.length >= 8) return;
+    setTags((prev) => [...prev, t]);
+    setTagInput("");
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -79,6 +97,7 @@ export function TaskModal({
         description: description.trim() || undefined,
         dueDate: dueDate ? new Date(dueDate).toISOString() : null,
         priority,
+        tags,
       });
       onOpenChange(false);
     } catch {
@@ -157,6 +176,64 @@ export function TaskModal({
               </Select>
             </Field>
           </div>
+
+          {/* Tags */}
+          <Field label="Tags">
+            <div className="brutal-input flex flex-wrap items-center gap-2 p-2">
+              {tags.map((tag) => {
+                const c = tagColor(tag);
+                return (
+                  <span
+                    key={tag}
+                    className={`brutal-tag animate-brutal-pop ${c.bg} ${c.text}`}
+                  >
+                    {tag}
+                    <button
+                      type="button"
+                      onClick={() => setTags((prev) => prev.filter((x) => x !== tag))}
+                      aria-label={`Remove tag ${tag}`}
+                      className="ml-0.5 inline-flex items-center justify-center"
+                    >
+                      <X className="size-3" strokeWidth={3} />
+                    </button>
+                  </span>
+                );
+              })}
+              {tags.length < 8 && (
+                <div className="flex items-center gap-1">
+                  <input
+                    type="text"
+                    value={tagInput}
+                    onChange={(e) => setTagInput(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter" || e.key === ",") {
+                        e.preventDefault();
+                        addTag();
+                      }
+                      if (e.key === "Backspace" && !tagInput && tags.length > 0) {
+                        setTags((prev) => prev.slice(0, -1));
+                      }
+                    }}
+                    placeholder={tags.length === 0 ? "Add tag…" : ""}
+                    className="h-7 min-w-[80px] flex-1 bg-transparent text-sm font-medium outline-none placeholder:text-muted-foreground"
+                  />
+                  {tagInput.trim() && (
+                    <button
+                      type="button"
+                      onClick={addTag}
+                      aria-label="Add tag"
+                      className="brutal-btn flex size-6 items-center justify-center !px-0 shadow-brutal-xs"
+                    >
+                      <Plus className="size-3" />
+                    </button>
+                  )}
+                </div>
+              )}
+            </div>
+            <p className="mt-1 text-[10px] font-bold uppercase tracking-widest text-muted-foreground">
+              Press Enter or comma to add · max 8
+            </p>
+          </Field>
 
           {error && (
             <p className="brutal-tag bg-[var(--pink)] text-white">⚠ {error}</p>

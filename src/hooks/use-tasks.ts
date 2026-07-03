@@ -128,6 +128,7 @@ export function useTasks(enabled: boolean) {
           description: task.description ?? undefined,
           dueDate: task.dueDate,
           priority: task.priority,
+          tags: task.tags,
           done: false,
         });
         setTasks((prev) => [created, ...prev]);

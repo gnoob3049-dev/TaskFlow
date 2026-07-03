@@ -12,10 +12,18 @@ function serialize(t: {
   dueDate: Date | null;
   priority: string;
   done: boolean;
+  tags: string;
   userId: string;
   createdAt: Date;
   updatedAt: Date;
 }): Task {
+  let tags: string[] = [];
+  try {
+    const parsed = JSON.parse(t.tags);
+    if (Array.isArray(parsed)) tags = parsed.filter((x) => typeof x === "string").map((x) => x.trim()).filter(Boolean);
+  } catch {
+    tags = [];
+  }
   return {
     id: t.id,
     title: t.title,
@@ -23,6 +31,7 @@ function serialize(t: {
     dueDate: t.dueDate ? t.dueDate.toISOString() : null,
     priority: t.priority as Priority,
     done: t.done,
+    tags,
     userId: t.userId,
     createdAt: t.createdAt.toISOString(),
     updatedAt: t.updatedAt.toISOString(),
@@ -90,6 +99,15 @@ export async function POST(req: NextRequest) {
 
     const done: boolean = Boolean(body.done);
 
+    // tags: accept string[] and store as JSON string (SQLite has no array).
+    let tags: string[] = [];
+    if (Array.isArray(body.tags)) {
+      tags = body.tags
+        .map((x: unknown) => String(x).trim())
+        .filter(Boolean)
+        .slice(0, 8); // cap at 8 tags
+    }
+
     const task = await db.task.create({
       data: {
         title,
@@ -97,6 +115,7 @@ export async function POST(req: NextRequest) {
         dueDate,
         priority,
         done,
+        tags: JSON.stringify(tags),
         userId: auth.userId,
       },
     });

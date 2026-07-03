@@ -5,6 +5,7 @@ import { Check, Pencil, Trash2, Clock, Copy } from "lucide-react";
 import { motion } from "framer-motion";
 import { cn } from "@/lib/utils";
 import type { Priority, Task } from "@/lib/types";
+import { tagColor } from "@/lib/types";
 
 const priorityStyles: Record<
   Priority,
@@ -160,6 +161,17 @@ export function TaskRow({
               {due.label}
             </span>
           )}
+          {task.tags.map((tag) => {
+            const c = tagColor(tag);
+            return (
+              <span
+                key={tag}
+                className={cn("brutal-tag animate-brutal-pop", c.bg, c.text)}
+              >
+                #{tag}
+              </span>
+            );
+          })}
         </div>
 
         {task.description && (

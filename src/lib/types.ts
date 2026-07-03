@@ -14,6 +14,7 @@ export interface Task {
   dueDate: string | null;
   priority: Priority;
   done: boolean;
+  tags: string[];
   userId: string;
   createdAt: string;
   updatedAt: string;
@@ -30,6 +31,23 @@ export interface TaskInput {
   dueDate?: string | null;
   priority?: Priority;
   done?: boolean;
+  tags?: string[];
 }
 
 export const PRIORITIES: Priority[] = ["Low", "Medium", "High"];
+
+/** Preset tag colors — deterministic per-tag via a hash. */
+export const TAG_COLORS = [
+  { name: "yellow", bg: "bg-[var(--yellow)]", text: "text-black" },
+  { name: "blue", bg: "bg-[var(--blue)]", text: "text-white" },
+  { name: "pink", bg: "bg-[var(--pink)]", text: "text-white" },
+  { name: "mint", bg: "bg-[var(--mint)]", text: "text-black" },
+  { name: "ink", bg: "bg-foreground", text: "text-background" },
+] as const;
+
+/** Deterministically pick a tag color from its string value. */
+export function tagColor(tag: string): (typeof TAG_COLORS)[number] {
+  let h = 0;
+  for (let i = 0; i < tag.length; i++) h = (h * 31 + tag.charCodeAt(i)) | 0;
+  return TAG_COLORS[Math.abs(h) % TAG_COLORS.length];
+}

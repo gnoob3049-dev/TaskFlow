@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import {
   Plus,
@@ -32,6 +32,10 @@ import { TaskRow } from "@/components/tasks/TaskRow";
 import { TaskModal } from "@/components/tasks/TaskModal";
 import { ConfirmDeleteDialog } from "@/components/tasks/ConfirmDeleteDialog";
 import { ConfirmClearDialog } from "@/components/tasks/ConfirmClearDialog";
+import {
+  CommandPalette,
+  type CommandAction,
+} from "@/components/tasks/CommandPalette";
 import { useAuth } from "@/context/AuthContext";
 import { useTasks } from "@/hooks/use-tasks";
 import { CheckSquare, Square, X } from "lucide-react";
@@ -70,6 +74,7 @@ export function DashboardView() {
   const [showShortcuts, setShowShortcuts] = useState(false);
   const [selectMode, setSelectMode] = useState(false);
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
+  const [paletteOpen, setPaletteOpen] = useState(false);
 
   const searchRef = useRef<HTMLInputElement>(null);
   const focusSearch = useCallback(() => {
@@ -198,6 +203,37 @@ export function DashboardView() {
     exitSelectMode();
   };
 
+  // Cmd/Ctrl+K toggles the command palette
+  useEffect(() => {
+    const handler = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        setPaletteOpen((p) => !p);
+      }
+    };
+    window.addEventListener("keydown", handler);
+    return () => window.removeEventListener("keydown", handler);
+  }, []);
+
+  const commandActions: CommandAction[] = useMemo(
+    () => [
+      { id: "new", label: "New Task", icon: Plus, shortcut: ["N"], run: openCreate },
+      { id: "refresh", label: "Refresh Tasks", icon: RefreshCw, shortcut: ["R"], run: () => refresh() },
+      { id: "export", label: "Export CSV", icon: Download, shortcut: ["E"], run: handleExport },
+      {
+        id: "clear",
+        label: "Clear Completed",
+        icon: Eraser,
+        shortcut: ["C"],
+        run: () => {
+          if (stats.completed > 0) setClearing(true);
+        },
+      },
+      { id: "search", label: "Focus Search", icon: Search, shortcut: ["/"], run: focusSearch },
+    ],
+    [stats.completed]
+  );
+
   useKeyboardShortcuts({
     onNew: openCreate,
     onSearch: focusSearch,
@@ -206,6 +242,7 @@ export function DashboardView() {
       setDeleting(null);
       setClearing(false);
       setShowShortcuts(false);
+      setPaletteOpen(false);
       if (selectMode) exitSelectMode();
     },
     onClearCompleted: () => {
@@ -234,6 +271,19 @@ export function DashboardView() {
 
           <div className="flex items-center gap-2">
             <ThemeToggle />
+            <button
+              type="button"
+              onClick={() => setPaletteOpen(true)}
+              aria-label="Open command palette"
+              className="brutal-btn hidden h-9 items-center gap-2 px-3 text-xs shadow-brutal-xs sm:flex"
+            >
+              <Search className="size-3.5" />
+              <span>Commands</span>
+              <span className="flex items-center gap-0.5">
+                <kbd className="kbd-hint">⌘</kbd>
+                <kbd className="kbd-hint">K</kbd>
+              </span>
+            </button>
             <button
               type="button"
               onClick={() => setShowShortcuts((s) => !s)}
@@ -453,6 +503,17 @@ export function DashboardView() {
         count={stats.completed}
         onConfirm={handleClearCompleted}
       />
+
+      <CommandPalette
+        open={paletteOpen}
+        onOpenChange={setPaletteOpen}
+        tasks={tasks}
+        actions={commandActions}
+        onToggleTask={toggleDone}
+        onEditTask={openEdit}
+        onDeleteTask={setDeleting}
+        onDuplicateTask={duplicateTask}
+      />
     </BrutalBackground>
   );
 }
@@ -501,6 +562,7 @@ function BulkActionBar({
 
 function ShortcutsPanel({ onClose }: { onClose: () => void }) {
   const items: { keys: string[]; label: string }[] = [
+    { keys: ["⌘", "K"], label: "Command palette" },
     { keys: ["N"], label: "New task" },
     { keys: ["/"], label: "Focus search" },
     { keys: ["C"], label: "Clear completed" },

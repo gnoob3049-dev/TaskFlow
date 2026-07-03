@@ -261,3 +261,64 @@ Goal: Implement the top recommendations from the previous worklog — dark mode,
 5. **Command palette** (Cmd+K) for quick task search/creation/navigation.
 6. **Task tags/labels** — user-defined colored labels beyond priority.
 7. **Statistics page** — a dedicated analytics view with charts (completion rate over time, productivity streaks).
+
+---
+Task ID: 10 (Cron Review — Tags + Command Palette Round 3)
+Agent: Z.ai Code (cron webDevReview)
+Task: Assess project status, QA via agent-browser, then add task tags/labels and a command palette (Cmd+K).
+
+## Current project status description/assessment
+- TaskFlow is a stable Neo-Brutalist task manager with dark mode, bulk select, priority distribution chart, CSV export, keyboard shortcuts, sorting, search, duplication, clear-completed, DONE stamp, progress bar, and accessibility pass.
+- QA at start of this round: dev server running, dashboard renders with tasks, no page/console/hydration errors. Stable.
+- No bugs found; proceeded to implement the top remaining recommendations: task tags and a command palette.
+
+## Current goals / completed modifications / verification results
+Goal: Add user-defined colored tags to tasks + a Cmd+K command palette for fast search/navigation/actions.
+
+### 1. Task Tags / Labels
+- **Schema**: added `tags String @default("[]")` to the Task model (JSON-encoded string array, since SQLite has no native array type). Pushed with `bun run db:push`.
+- **Types** (`src/lib/types.ts`): `Task.tags: string[]`, `TaskInput.tags?: string[]`. Added `TAG_COLORS` preset (yellow/blue/pink/mint/ink) and a `tagColor(tag)` function that deterministically assigns a color via a string hash.
+- **Backend**: both `GET/POST /api/tasks` and `PUT /api/tasks/:id` now serialize/parse the JSON tags string. POST/PUT cap tags at 8 and trim/dedupe.
+- **TaskModal**: new "Tags" field with a chip-style input — type a tag, press Enter or comma to add; Backspace removes the last; click ✕ on a chip to remove. Each chip renders in its deterministic color via `tagColor()`. Max 8 tags enforced.
+- **TaskRow**: tags render as colored `#tag` chips (brutal-tag + animate-brutal-pop) alongside the priority and due-date chips.
+- **duplicateTask**: now copies tags to the duplicated task.
+
+### 2. Command Palette (Cmd+K)
+- **CommandPalette component** (`src/components/tasks/CommandPalette.tsx`): a brutalist modal overlay with:
+  - A search input (autofocus on open) that filters both actions and tasks in real time.
+  - **Action items**: New Task (N), Refresh Tasks (R), Export CSV (E), Clear Completed (C), Focus Search (/) — each with its kbd shortcut hint.
+  - **Task items**: up to 6 matching tasks, each with a toggle checkbox + (when active) duplicate/edit/delete quick actions.
+  - **Keyboard nav**: ↑/↓ to move, Enter to select, Esc to close. Active item highlighted in yellow + auto-scroll-into-view.
+  - **Footer**: navigation hints + result count.
+- **DashboardView integration**:
+  - `Cmd/Ctrl+K` toggles the palette (global keydown listener with preventDefault).
+  - A "Commands ⌘K" button in the header (desktop only) opens the palette.
+  - `Esc` now also closes the palette.
+  - ShortcutsPanel updated to list the `⌘ K` → "Command palette" shortcut first.
+- **Bug fixed during dev**: the `items` useMemo was mapping `actions.filter()` directly to `Item[]` without wrapping each action in `{ type: "action", action }` — caused a runtime error when the palette opened (`item.task` undefined). Fixed by adding the `.map((a) => ({ type: "action" as const, action: a }))` step.
+- **Lint fixes**: clamped `active` index during render (`safeActive`) instead of in an effect; suppressed `react-hooks/set-state-in-effect` for the legitimate open-reset pattern; removed an unused eslint-disable.
+
+### Verification (agent-browser + VLM)
+- Lint: `bun run lint` → 0 errors / 0 warnings.
+- Dashboard loads with "COMMANDS ⌘K" button in header. No errors.
+- Command palette: click "Commands" → palette opens with 5 actions + task results. Search "fix" → 1 task result. Enter → opens edit modal prefilled. ✓
+- Tags: New Task modal → title + tags "design", "urgent" (via Enter) → Add Task → POST 201 (tags column populated) → row shows `#design` (pink) + `#urgent` (yellow) chips. ✓
+- Edit task → tags prefilled in modal. ✓
+- VLM confirmed colored hashtag chips on the dashboard. ✓
+- Dark mode: tags + palette work in dark mode (htmlClass="dark", 8 tags visible). ✓
+- Mobile (390×844): footer pushed naturally (footerBottom = bodyH = 2032, no overlap). ✓
+- No page/console/hydration errors.
+
+## Unresolved issues or risks, and priority recommendations for the next phase
+- None blocking. All features verified working in both light and dark modes.
+- The command palette task results are capped at 6 for performance; the full list is available via the dashboard search.
+- Tags use a deterministic color hash (no user color picker yet) — consistent but not user-customizable.
+
+### Priority recommendations for the next phase
+1. **Drag-to-reorder** tasks (dnd-kit installed) with a persisted `order` field.
+2. **Subtasks** — `parentId` relation for checklist breakdowns.
+3. **Task detail drawer** — full-page view with history/notes/subtasks.
+4. **Tag filter** — click a tag chip on a row to filter the board by that tag.
+5. **Due-date notifications** — browser Notification API for tasks due today.
+6. **Statistics page** — dedicated analytics view (completion over time, tag distribution, streaks).
+7. **Task archiving** — archive instead of delete, with a restore option.

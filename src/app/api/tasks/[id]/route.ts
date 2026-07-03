@@ -12,10 +12,18 @@ function serialize(t: {
   dueDate: Date | null;
   priority: string;
   done: boolean;
+  tags: string;
   userId: string;
   createdAt: Date;
   updatedAt: Date;
 }): Task {
+  let tags: string[] = [];
+  try {
+    const parsed = JSON.parse(t.tags);
+    if (Array.isArray(parsed)) tags = parsed.filter((x) => typeof x === "string").map((x) => x.trim()).filter(Boolean);
+  } catch {
+    tags = [];
+  }
   return {
     id: t.id,
     title: t.title,
@@ -23,6 +31,7 @@ function serialize(t: {
     dueDate: t.dueDate ? t.dueDate.toISOString() : null,
     priority: t.priority as Priority,
     done: t.done,
+    tags,
     userId: t.userId,
     createdAt: t.createdAt.toISOString(),
     updatedAt: t.updatedAt.toISOString(),
@@ -88,6 +97,17 @@ export async function PUT(
 
     if (typeof body.done === "boolean") {
       data.done = body.done;
+    }
+
+    if (body.tags !== undefined) {
+      let tags: string[] = [];
+      if (Array.isArray(body.tags)) {
+        tags = body.tags
+          .map((x: unknown) => String(x).trim())
+          .filter(Boolean)
+          .slice(0, 8);
+      }
+      data.tags = JSON.stringify(tags);
     }
 
     const updated = await db.task.update({
