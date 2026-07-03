@@ -60,13 +60,13 @@ export function BrutalCounter({
     <div className={cn("brutal-card relative overflow-hidden", className)}>
       {/* accent strip across the top */}
       <div className={cn("h-3 w-full border-b-2 border-border", accentBar)} />
-      <div className="flex flex-col items-center justify-center px-4 py-5">
+      <div className="flex flex-col items-center justify-center px-4 py-4 sm:py-5">
         <motion.span
           key={display}
           initial={{ y: 8, opacity: 0.4 }}
           animate={{ y: 0, opacity: 1 }}
           transition={{ duration: 0.12, ease: "easeOut" }}
-          className="font-display text-6xl leading-none text-foreground sm:text-7xl"
+          className="font-display text-5xl leading-none text-foreground sm:text-7xl"
         >
           {String(Math.max(0, display)).padStart(2, "0")}
         </motion.span>

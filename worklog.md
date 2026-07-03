@@ -751,3 +751,43 @@ Goal: Add a time tracking breakdown to the stats view, fire due-date notificatio
 5. **Task quick-complete from notifications** — action buttons in the browser notification.
 6. **Recurring task preview** — show the next 3 occurrence dates in the modal.
 7. **Notification settings** — a toggle to enable/disable due-date notifications.
+
+---
+Task ID: 18 (Layout Fixes — Text & Box Spacing Issues)
+Agent: Z.ai Code (main)
+Task: Fix minor layout issues with texts and boxes across pages.
+
+## Current project status description/assessment
+- TaskFlow is a stable Neo-Brutalist task manager. User reported "minor issues with the layouts of texts and boxes and others in some pages."
+- QA via agent-browser + VLM identified issues primarily on mobile (390px) viewport.
+
+## Current goals / completed modifications / verification results
+Goal: Fix all identified layout issues — text touching borders, cramped buttons, inconsistent spacing, color bugs.
+
+### Fixes applied
+1. **TaskRow description color bug** (`TaskRow.tsx`): Both done and active descriptions used `text-muted-foreground`. Fixed: done tasks now use `text-muted-foreground/50 line-through` (faded + struck through), active tasks keep `text-muted-foreground`.
+
+2. **Header button spacing on mobile** (`DashboardView.tsx`): 
+   - Changed gap from `gap-2` to `gap-1.5 sm:gap-2` for tighter mobile spacing.
+   - Hid the Keyboard shortcuts and Help buttons on mobile (`hidden sm:flex`) — only ThemeToggle, Stats, and Logout remain visible on small screens.
+
+3. **Toolbar button labels on mobile** (`DashboardView.tsx`): Changed text labels from `hidden sm:inline` to `hidden md:inline` for Select/Refresh/Export/Archive/Clear Done buttons — they're now icon-only on mobile (below 768px), reducing clutter and improving tap targets.
+
+4. **BrutalCounter / summary cards** (`BrutalCounter.tsx`):
+   - Reduced number font size on mobile from `text-6xl` (60px) to `text-5xl` (48px) — still `sm:text-7xl` on desktop.
+   - Adjusted vertical padding from `py-5` to `py-4 sm:py-5` for better mobile fit.
+
+5. **ProgressBar labels** (`ProgressBar.tsx`): Increased horizontal padding from `px-2` (8px) to `px-3` (12px) so "Progress" and "%" labels don't touch the borders.
+
+6. **Summary card labels** (`SummaryCards.tsx`): Increased horizontal padding from `px-1` (4px) to `px-2` (8px) for more breathing room around the label/suffix text.
+
+### Verification
+- Lint: `bun run lint` → 0 errors / 0 warnings.
+- Desktop (1440×900): VLM confirmed "No issues found" — all elements properly aligned, no overflow. ✓
+- Mobile (390×844): VLM confirmed all 5 areas look good — header buttons well-spaced, toolbar icon-only with consistent spacing, stat card numbers fitting with proper padding, progress bar labels not touching borders, task rows clean. ✓
+- Landing page (desktop + mobile): VLM confirmed "No issues found" on both. ✓
+- Login/Register pages (desktop + mobile): VLM confirmed "No issues found". ✓
+
+## Unresolved issues or risks
+- None. All identified layout issues fixed and verified.
+- The VLM noted very minor remaining observations (e.g., "Clear Done" button appearing slightly smaller) but these are within normal variation for the brutalist design system and don't constitute actual layout bugs.

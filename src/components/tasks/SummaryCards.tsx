@@ -101,7 +101,7 @@ function SummaryCard({
       transition={{ duration: 0.22, delay, ease: [0.2, 0.6, 0.2, 1] }}
     >
       <BrutalCounter value={value} accent={accent} className="h-full" />
-      <div className="mt-2 flex items-center justify-between px-1">
+      <div className="mt-2 flex items-center justify-between px-2">
         <span className="font-display text-xs uppercase tracking-[0.2em] text-foreground">
           {label}
         </span>

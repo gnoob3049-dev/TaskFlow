@@ -382,7 +382,7 @@ export function DashboardView() {
             </span>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1.5 sm:gap-2">
             <ThemeToggle />
             <button
               type="button"
@@ -410,7 +410,7 @@ export function DashboardView() {
               onClick={() => setShowShortcuts((s) => !s)}
               aria-label="Keyboard shortcuts"
               aria-expanded={showShortcuts}
-              className="brutal-btn flex size-9 items-center justify-center !px-0 shadow-brutal-xs"
+              className="brutal-btn hidden size-9 items-center justify-center !px-0 shadow-brutal-xs sm:flex"
             >
               <Keyboard className="size-4" />
             </button>
@@ -420,7 +420,7 @@ export function DashboardView() {
                 window.dispatchEvent(new Event("taskflow:replay-onboarding"))
               }
               aria-label="Replay onboarding tour"
-              className="brutal-btn flex size-9 items-center justify-center !px-0 shadow-brutal-xs"
+              className="brutal-btn hidden size-9 items-center justify-center !px-0 shadow-brutal-xs sm:flex"
             >
               <HelpCircle className="size-4" />
             </button>
@@ -461,7 +461,7 @@ export function DashboardView() {
               />
             </h1>
           </div>
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2 sm:gap-2">
             <BrutalButton
               size="sm"
               variant={selectMode ? "ink" : "default"}
@@ -469,15 +469,15 @@ export function DashboardView() {
               aria-pressed={selectMode}
             >
               {selectMode ? <X className="size-3.5" /> : <CheckSquare className="size-3.5" />}
-              <span className="hidden sm:inline">{selectMode ? "Exit" : "Select"}</span>
+              <span className="hidden md:inline">{selectMode ? "Exit" : "Select"}</span>
             </BrutalButton>
             <BrutalButton size="sm" onClick={() => refresh()} disabled={loading}>
               <RefreshCw className={`size-3.5 ${loading ? "animate-spin" : ""}`} />
-              <span className="hidden sm:inline">Refresh</span>
+              <span className="hidden md:inline">Refresh</span>
             </BrutalButton>
             <BrutalButton size="sm" onClick={handleExport}>
               <Download className="size-3.5" />
-              <span className="hidden sm:inline">Export</span>
+              <span className="hidden md:inline">Export</span>
             </BrutalButton>
             <BrutalButton
               size="sm"
@@ -486,7 +486,7 @@ export function DashboardView() {
               aria-pressed={showArchived}
             >
               <Archive className="size-3.5" />
-              <span className="hidden sm:inline">{showArchived ? "Board" : "Archive"}</span>
+              <span className="hidden md:inline">{showArchived ? "Board" : "Archive"}</span>
             </BrutalButton>
             <BrutalButton
               size="sm"
@@ -494,7 +494,7 @@ export function DashboardView() {
               disabled={!hasCompleted}
             >
               <Eraser className="size-3.5" />
-              <span className="hidden sm:inline">Clear Done</span>
+              <span className="hidden md:inline">Clear Done</span>
             </BrutalButton>
             <BrutalButton size="sm" variant="primary" onClick={openCreate}>
               <Plus className="size-3.5" />

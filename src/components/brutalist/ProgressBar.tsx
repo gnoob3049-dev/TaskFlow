@@ -45,7 +45,7 @@ export function ProgressBar({
           }}
         />
       </motion.div>
-      <div className="absolute inset-0 flex items-center justify-between px-2">
+      <div className="absolute inset-0 flex items-center justify-between px-3">
         <span className="font-display text-[10px] uppercase tracking-widest text-black mix-blend-multiply">
           Progress
         </span>

@@ -285,7 +285,7 @@ export function TaskRow({
           <p
             className={cn(
               "mt-1.5 line-clamp-2 text-sm font-medium",
-              task.done ? "text-muted-foreground" : "text-muted-foreground"
+              task.done ? "text-muted-foreground/50 line-through" : "text-muted-foreground"
             )}
           >
             {task.description}
