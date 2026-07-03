@@ -10,7 +10,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { FlapButton } from "@/components/solari/FlapButton";
+import { BrutalButton } from "@/components/brutalist";
 
 export function ConfirmDeleteDialog({
   open,
@@ -25,36 +25,39 @@ export function ConfirmDeleteDialog({
 }) {
   return (
     <AlertDialog open={open} onOpenChange={onOpenChange}>
-      <AlertDialogContent className="solari-panel max-w-md rounded-md border-[#333] p-0">
-        <AlertDialogHeader className="border-b border-[#333] px-5 py-4">
-          <AlertDialogTitle className="amber-glow uppercase tracking-[0.15em]">
-            Remove Entry?
+      <AlertDialogContent className="brutal-card max-w-md rounded-none border-2 border-black p-0">
+        <AlertDialogHeader className="border-b-2 border-black bg-[var(--pink)] px-5 py-4">
+          <AlertDialogTitle className="font-display text-xl uppercase tracking-tight text-white">
+            Delete Task?
           </AlertDialogTitle>
-          <AlertDialogDescription className="amber-muted text-xs uppercase tracking-widest">
-            This action cannot be undone. The flap will be cleared permanently.
+          <AlertDialogDescription className="text-xs font-bold uppercase tracking-widest text-white/80">
+            This action cannot be undone.
           </AlertDialogDescription>
         </AlertDialogHeader>
-        <div className="px-5 py-4">
-          <p className="text-sm text-amber/80">
-            You are about to remove{" "}
-            <span className="amber-glow text-amber">&ldquo;{title}&rdquo;</span>.
+        <div className="px-5 py-5">
+          <p className="text-sm font-medium text-black">
+            You are about to delete{" "}
+            <span className="font-display uppercase text-black">
+              &ldquo;{title}&rdquo;
+            </span>
+            .
           </p>
         </div>
-        <AlertDialogFooter className="flex items-center justify-end gap-3 border-t border-[#333] px-5 py-4">
+        <AlertDialogFooter className="flex items-center justify-end gap-3 border-t-2 border-black px-5 py-4">
           <AlertDialogCancel asChild>
-            <FlapButton type="button" variant="default" size="md">
+            <BrutalButton type="button" variant="default" size="md">
               Cancel
-            </FlapButton>
+            </BrutalButton>
           </AlertDialogCancel>
           <AlertDialogAction asChild>
-            <FlapButton
+            <BrutalButton
               type="button"
               variant="danger"
               size="md"
               onClick={onConfirm}
             >
-              Remove
-            </FlapButton>
+              Delete
+            </BrutalButton>
           </AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>

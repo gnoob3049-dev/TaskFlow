@@ -2,14 +2,14 @@
 
 import { useState } from "react";
 import { motion } from "framer-motion";
-import { Train, ArrowLeft, UserPlus } from "lucide-react";
+import { ArrowLeft, UserPlus } from "lucide-react";
 import {
-  GrooveBackground,
-  DisplayPanel,
-  GrooveDivider,
-  SplitFlapText,
-  FlapButton,
-} from "@/components/solari";
+  BrutalBackground,
+  BrutalCard,
+  BrutalDivider,
+  BrutalButton,
+  BrutalHeading,
+} from "@/components/brutalist";
 import { useAuth } from "@/context/AuthContext";
 import { useNav } from "@/context/NavContext";
 
@@ -47,22 +47,22 @@ export function RegisterView() {
   };
 
   return (
-    <GrooveBackground className="flex min-h-screen flex-col">
-      <header className="border-b border-[#2a2a2a] px-4 py-3 sm:px-8">
-        <div className="mx-auto flex max-w-6xl items-center justify-between">
+    <BrutalBackground className="flex min-h-screen flex-col">
+      <header className="border-b-2 border-black bg-white">
+        <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3 sm:px-8">
           <button
             type="button"
             onClick={() => navigate("landing")}
-            className="flex items-center gap-2 text-amber-muted transition-colors hover:text-amber"
+            className="brutal-btn size-9 flex items-center justify-center !px-0 shadow-brutal-xs"
+            aria-label="Back"
           >
             <ArrowLeft className="size-4" />
-            <span className="text-[11px] uppercase tracking-[0.25em]">
-              Back
-            </span>
           </button>
           <div className="flex items-center gap-2">
-            <Train className="size-5 text-amber amber-glow" />
-            <span className="text-sm uppercase tracking-[0.3em] text-amber">
+            <span className="flex size-7 items-center justify-center border-2 border-black bg-[var(--yellow)] font-display text-sm">
+              T
+            </span>
+            <span className="font-display text-base uppercase tracking-tight">
               TaskFlow
             </span>
           </div>
@@ -71,30 +71,22 @@ export function RegisterView() {
 
       <main className="flex flex-1 items-center justify-center px-4 py-12">
         <motion.div
-          initial={{ opacity: 0, y: 12 }}
+          initial={{ opacity: 0, y: 14 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.4 }}
+          transition={{ duration: 0.25 }}
           className="w-full max-w-md"
         >
-          <DisplayPanel className="rounded-md p-6 sm:p-8">
-            <div className="text-center">
-              <p className="amber-muted mb-3 text-[11px] uppercase tracking-[0.35em]">
-                ── Issue a Ticket ──
+          <BrutalCard className="overflow-hidden">
+            <div className="border-b-2 border-black bg-[var(--blue)] px-6 py-5 text-white">
+              <p className="text-[11px] font-bold uppercase tracking-[0.25em] text-white/80">
+                Create account
               </p>
-              <h1 className="text-3xl uppercase tracking-tight sm:text-4xl">
-                <SplitFlapText
-                  text="Register"
-                  stagger={0.06}
-                  duration={0.4}
-                  housing
-                  className="justify-center"
-                />
+              <h1 className="mt-1 text-3xl uppercase sm:text-4xl">
+                <BrutalHeading text="Register" split="chars" stagger={0.04} />
               </h1>
             </div>
 
-            <GrooveDivider className="my-6" />
-
-            <form onSubmit={handleSubmit} className="flex flex-col gap-4">
+            <form onSubmit={handleSubmit} className="flex flex-col gap-4 p-6">
               <AuthField label="Name">
                 <input
                   type="text"
@@ -103,7 +95,7 @@ export function RegisterView() {
                   placeholder="Your name"
                   autoComplete="name"
                   autoFocus
-                  className="solari-input h-11 w-full px-3 text-sm"
+                  className="brutal-input h-11 w-full px-3 text-sm"
                 />
               </AuthField>
               <AuthField label="Email">
@@ -111,9 +103,9 @@ export function RegisterView() {
                   type="email"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  placeholder="you@station.com"
+                  placeholder="you@example.com"
                   autoComplete="email"
-                  className="solari-input h-11 w-full px-3 text-sm"
+                  className="brutal-input h-11 w-full px-3 text-sm"
                 />
               </AuthField>
               <AuthField label="Password">
@@ -123,50 +115,50 @@ export function RegisterView() {
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="At least 6 characters"
                   autoComplete="new-password"
-                  className="solari-input h-11 w-full px-3 text-sm"
+                  className="brutal-input h-11 w-full px-3 text-sm"
                 />
               </AuthField>
 
               {error && (
-                <p className="amber-glow text-xs uppercase tracking-wider text-[#e88a6a]">
-                  ⚠ {error}
-                </p>
+                <p className="brutal-tag bg-[var(--pink)] text-white">⚠ {error}</p>
               )}
 
-              <FlapButton
+              <BrutalButton
                 type="submit"
                 variant="primary"
                 size="lg"
                 disabled={loading}
                 className="mt-2 w-full"
               >
-                {loading ? "Issuing ticket…" : "Create Account"}
+                {loading ? "Creating…" : "Create Account"}
                 {!loading && <UserPlus className="size-4" />}
-              </FlapButton>
+              </BrutalButton>
             </form>
 
-            <GrooveDivider className="my-6" />
+            <BrutalDivider />
 
-            <p className="text-center text-xs uppercase tracking-widest amber-muted">
-              Already have a ticket?{" "}
-              <button
-                type="button"
-                onClick={() => navigate("login")}
-                className="amber-glow text-amber underline-offset-4 hover:underline"
-              >
-                Login here
-              </button>
-            </p>
-          </DisplayPanel>
+            <div className="p-6 text-center">
+              <p className="text-sm font-medium text-neutral-600">
+                Already have an account?{" "}
+                <button
+                  type="button"
+                  onClick={() => navigate("login")}
+                  className="font-display uppercase tracking-tight text-black underline decoration-[var(--blue)] decoration-2 underline-offset-4 hover:text-[var(--blue)]"
+                >
+                  Login
+                </button>
+              </p>
+            </div>
+          </BrutalCard>
         </motion.div>
       </main>
 
-      <footer className="border-t border-[#2a2a2a] px-4 py-4">
-        <div className="mx-auto max-w-6xl text-center text-[10px] uppercase tracking-[0.25em] amber-dim">
-          TaskFlow · Platform 03
+      <footer className="mt-auto border-t-2 border-black bg-black px-4 py-4 text-white">
+        <div className="mx-auto max-w-6xl text-center text-[11px] font-bold uppercase tracking-[0.2em]">
+          TaskFlow
         </div>
       </footer>
-    </GrooveBackground>
+    </BrutalBackground>
   );
 }
 
@@ -179,7 +171,7 @@ function AuthField({
 }) {
   return (
     <label className="flex flex-col gap-1.5">
-      <span className="text-[11px] uppercase tracking-[0.25em] text-amber-muted">
+      <span className="font-display text-[11px] uppercase tracking-[0.2em] text-black">
         {label}
       </span>
       {children}

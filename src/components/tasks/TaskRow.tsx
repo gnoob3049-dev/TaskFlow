@@ -5,10 +5,22 @@ import { motion } from "framer-motion";
 import { cn } from "@/lib/utils";
 import type { Priority, Task } from "@/lib/types";
 
-const priorityStyles: Record<Priority, { label: string; color: string; dot: string }> = {
-  High: { label: "HIGH", color: "text-[#e88a6a]", dot: "bg-[#e88a6a]" },
-  Medium: { label: "MED", color: "text-amber", dot: "bg-amber" },
-  Low: { label: "LOW", color: "text-[#8a6a28]", dot: "bg-[#8a6a28]" },
+const priorityStyles: Record<
+  Priority,
+  { label: string; tagClass: string }
+> = {
+  High: {
+    label: "High",
+    tagClass: "bg-[var(--pink)] text-white",
+  },
+  Medium: {
+    label: "Med",
+    tagClass: "bg-[var(--yellow)] text-black",
+  },
+  Low: {
+    label: "Low",
+    tagClass: "bg-[var(--blue)] text-white",
+  },
 };
 
 function formatDueDate(iso: string | null): string {
@@ -55,28 +67,26 @@ export function TaskRow({
   return (
     <motion.div
       layout
-      initial={{ opacity: 0, y: 8 }}
+      initial={{ opacity: 0, y: 10 }}
       animate={{ opacity: 1, y: 0 }}
-      exit={{ opacity: 0, y: -8 }}
-      transition={{ duration: 0.25, ease: "easeOut" }}
+      exit={{ opacity: 0, y: -10 }}
+      transition={{ duration: 0.16, ease: [0.2, 0.6, 0.2, 1] }}
       className={cn(
-        "solari-panel group flex items-start gap-3 rounded-md p-3 sm:items-center sm:gap-4 sm:p-4",
-        task.done && "opacity-60"
+        "brutal-card brutal-press flex items-start gap-3 p-3 sm:items-center sm:gap-4 sm:p-4",
+        task.done && "bg-neutral-100"
       )}
     >
-      {/* Done toggle flap */}
+      {/* Done toggle — a hard-shadow checkbox square */}
       <button
         type="button"
         onClick={onToggle}
         aria-label={task.done ? "Mark as active" : "Mark as complete"}
         className={cn(
-          "digit-housing mt-0.5 flex size-8 shrink-0 items-center justify-center sm:mt-0",
-          task.done
-            ? "border-[#8a6a28] text-amber"
-            : "text-transparent hover:border-[#8a6a28]"
+          "mt-0.5 flex size-9 shrink-0 items-center justify-center border-2 border-black shadow-brutal-xs transition-colors sm:mt-0",
+          task.done ? "bg-[var(--yellow)]" : "bg-white hover:bg-neutral-100"
         )}
       >
-        <Check className="size-4" strokeWidth={3} />
+        {task.done && <Check className="size-5" strokeWidth={3} />}
       </button>
 
       {/* Main content */}
@@ -84,29 +94,22 @@ export function TaskRow({
         <div className="flex flex-wrap items-center gap-2">
           <span
             className={cn(
-              "truncate text-sm uppercase tracking-wider sm:text-base",
-              task.done ? "amber-muted line-through" : "amber-glow text-amber"
+              "font-display text-base uppercase tracking-tight sm:text-lg",
+              task.done
+                ? "text-neutral-400 line-through"
+                : "text-black"
             )}
           >
             {task.title}
           </span>
-          <span
-            className={cn(
-              "inline-flex items-center gap-1 border px-1.5 py-0.5 text-[10px] uppercase tracking-widest",
-              ps.color,
-              "border-[#3a2e14]"
-            )}
-          >
-            <span className={cn("size-1.5 rounded-full", ps.dot)} />
-            {ps.label}
-          </span>
+          <span className={cn("brutal-tag", ps.tagClass)}>{ps.label}</span>
         </div>
 
         {task.description && (
           <p
             className={cn(
-              "mt-1 line-clamp-2 text-xs leading-relaxed",
-              task.done ? "amber-dim" : "amber-muted"
+              "mt-1.5 line-clamp-2 text-sm font-medium",
+              task.done ? "text-neutral-400" : "text-neutral-600"
             )}
           >
             {task.description}
@@ -116,8 +119,8 @@ export function TaskRow({
         {dueLabel && (
           <p
             className={cn(
-              "mt-1.5 inline-flex items-center gap-1 text-[11px] uppercase tracking-widest",
-              overdue ? "text-[#e88a6a]" : "amber-muted"
+              "mt-1.5 inline-flex items-center gap-1 text-[11px] font-bold uppercase tracking-widest",
+              overdue ? "text-[var(--pink)]" : "text-neutral-500"
             )}
           >
             <Clock className="size-3" />
@@ -127,22 +130,22 @@ export function TaskRow({
       </div>
 
       {/* Actions */}
-      <div className="flex shrink-0 items-center gap-1.5">
+      <div className="flex shrink-0 items-center gap-2">
         <button
           type="button"
           onClick={onEdit}
           aria-label="Edit task"
-          className="flex size-8 items-center justify-center rounded-sm border border-[#333] text-amber-muted transition-colors hover:border-[#8a6a28] hover:text-amber"
+          className="brutal-btn flex size-9 items-center justify-center !px-0 shadow-brutal-xs"
         >
-          <Pencil className="size-3.5" />
+          <Pencil className="size-4" />
         </button>
         <button
           type="button"
           onClick={onDelete}
           aria-label="Delete task"
-          className="flex size-8 items-center justify-center rounded-sm border border-[#3a2418] text-[#8a5a4a] transition-colors hover:border-[#5a2418] hover:text-[#e88a6a]"
+          className="brutal-btn brutal-btn-danger flex size-9 items-center justify-center !px-0 shadow-brutal-xs"
         >
-          <Trash2 className="size-3.5" />
+          <Trash2 className="size-4" />
         </button>
       </div>
     </motion.div>

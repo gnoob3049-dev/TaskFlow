@@ -31,7 +31,7 @@ export function FilterBar({
   onPriorityChange,
 }: FilterBarProps) {
   return (
-    <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+    <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
       <FilterGroup
         label="Status"
         options={statusOptions}
@@ -60,23 +60,22 @@ function FilterGroup({
   onChange: (v: string) => void;
 }) {
   return (
-    <div className="flex items-center gap-2">
-      <span className="amber-muted text-[11px] uppercase tracking-[0.2em]">
+    <div className="flex flex-wrap items-center gap-2">
+      <span className="font-display text-[11px] uppercase tracking-[0.2em] text-black">
         {label}
       </span>
-      <div className="solari-cell flex items-center gap-0.5 rounded-sm p-0.5">
+      <div className="flex flex-wrap items-center gap-2">
         {options.map((opt) => {
           const active = opt.value === value;
           return (
             <button
               key={opt.value}
               type="button"
+              data-active={active}
               onClick={() => onChange(opt.value)}
               className={cn(
-                "px-3 py-1.5 text-xs uppercase tracking-widest transition-colors",
-                active
-                  ? "bg-[#2a2110] text-amber amber-glow"
-                  : "amber-muted hover:text-amber"
+                "brutal-chip px-3 py-1.5 text-xs shadow-brutal-xs",
+                active && "shadow-none translate-x-[2px] translate-y-[2px]"
               )}
             >
               {opt.label}

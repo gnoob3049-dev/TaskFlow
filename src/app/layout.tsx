@@ -1,25 +1,31 @@
 import type { Metadata } from "next";
-import { Share_Tech_Mono } from "next/font/google";
+import { Space_Grotesk, Archivo_Black } from "next/font/google";
 import "./globals.css";
 import { Toaster } from "@/components/ui/toaster";
 
-const shareTechMono = Share_Tech_Mono({
-  variable: "--font-sharetech",
+const spaceGrotesk = Space_Grotesk({
+  variable: "--font-space-grotesk",
+  subsets: ["latin"],
+  weight: ["300", "400", "500", "600", "700"],
+  display: "swap",
+});
+
+const archivoBlack = Archivo_Black({
+  variable: "--font-archivo-black",
   subsets: ["latin"],
   weight: "400",
   display: "swap",
 });
 
 export const metadata: Metadata = {
-  title: "TaskFlow — Split-Flap Task Board",
+  title: "TaskFlow — Brutalist Task Board",
   description:
-    "TaskFlow: a mechanical split-flap departure board for your tasks. Warm, analog, analog-but-modern task management.",
+    "TaskFlow: a neo-brutalist task management board. Thick borders, hard shadows, tactile interactions. Get stuff done.",
   keywords: [
     "TaskFlow",
     "task management",
-    "split-flap",
-    "Solari",
-    "departure board",
+    "neo-brutalism",
+    "brutalist",
     "productivity",
   ],
   authors: [{ name: "TaskFlow" }],
@@ -36,7 +42,7 @@ export default function RootLayout({
   return (
     <html lang="en" suppressHydrationWarning className="dark">
       <body
-        className={`${shareTechMono.variable} antialiased bg-background text-foreground`}
+        className={`${spaceGrotesk.variable} ${archivoBlack.variable} antialiased bg-background text-foreground`}
       >
         {children}
         <Toaster />

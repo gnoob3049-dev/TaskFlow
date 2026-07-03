@@ -8,7 +8,7 @@ import {
   DialogTitle,
   DialogDescription,
 } from "@/components/ui/dialog";
-import { FlapButton } from "@/components/solari/FlapButton";
+import { BrutalButton } from "@/components/brutalist";
 import {
   Select,
   SelectContent,
@@ -91,17 +91,15 @@ export function TaskModal({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
-        className="solari-panel max-w-lg gap-0 rounded-md p-0"
+        className="brutal-card max-w-lg gap-0 rounded-none border-2 border-black p-0"
         showCloseButton
       >
-        <DialogHeader className="border-b border-[#333] px-5 py-4">
-          <DialogTitle className="amber-glow text-lg uppercase tracking-[0.15em]">
-            {isEdit ? "Edit Flap Entry" : "New Departure Entry"}
+        <DialogHeader className="border-b-2 border-black bg-[var(--yellow)] px-5 py-4">
+          <DialogTitle className="font-display text-xl uppercase tracking-tight text-black">
+            {isEdit ? "Edit Task" : "New Task"}
           </DialogTitle>
-          <DialogDescription className="amber-muted text-xs uppercase tracking-widest">
-            {isEdit
-              ? "Modify the task details below."
-              : "Log a new task to the board."}
+          <DialogDescription className="text-xs font-bold uppercase tracking-widest text-black/70">
+            {isEdit ? "Modify the details below." : "Add a new task to the board."}
           </DialogDescription>
         </DialogHeader>
 
@@ -113,7 +111,7 @@ export function TaskModal({
               onChange={(e) => setTitle(e.target.value)}
               placeholder="e.g. Ship the Q3 report"
               autoFocus
-              className="solari-input h-10 w-full px-3 text-sm"
+              className="brutal-input h-11 w-full px-3 text-sm"
             />
           </Field>
 
@@ -123,7 +121,7 @@ export function TaskModal({
               onChange={(e) => setDescription(e.target.value)}
               placeholder="Optional notes…"
               rows={3}
-              className="solari-input w-full resize-none px-3 py-2 text-sm"
+              className="brutal-input w-full resize-none px-3 py-2 text-sm"
             />
           </Field>
 
@@ -133,7 +131,7 @@ export function TaskModal({
                 type="date"
                 value={dueDate}
                 onChange={(e) => setDueDate(e.target.value)}
-                className="solari-input h-10 w-full px-3 text-sm"
+                className="brutal-input h-11 w-full px-3 text-sm"
               />
             </Field>
 
@@ -142,15 +140,15 @@ export function TaskModal({
                 value={priority}
                 onValueChange={(v) => setPriority(v as Priority)}
               >
-                <SelectTrigger className="solari-input h-10 w-full px-3 text-sm uppercase tracking-wider">
+                <SelectTrigger className="brutal-input h-11 w-full px-3 text-sm font-bold uppercase tracking-wider shadow-brutal-sm">
                   <SelectValue />
                 </SelectTrigger>
-                <SelectContent className="solari-panel border-[#333]">
+                <SelectContent className="rounded-none border-2 border-black shadow-brutal-lg">
                   {PRIORITIES.map((p) => (
                     <SelectItem
                       key={p}
                       value={p}
-                      className="uppercase tracking-wider text-amber focus:bg-[#2a2110] focus:text-amber"
+                      className="rounded-none uppercase tracking-wider"
                     >
                       {p}
                     </SelectItem>
@@ -161,11 +159,11 @@ export function TaskModal({
           </div>
 
           {error && (
-            <p className="text-sm text-[#e88a6a] amber-glow">{error}</p>
+            <p className="brutal-tag bg-[var(--pink)] text-white">⚠ {error}</p>
           )}
 
           <div className="flex items-center justify-end gap-3 pt-2">
-            <FlapButton
+            <BrutalButton
               type="button"
               variant="default"
               size="md"
@@ -173,19 +171,15 @@ export function TaskModal({
               disabled={submitting}
             >
               Cancel
-            </FlapButton>
-            <FlapButton
+            </BrutalButton>
+            <BrutalButton
               type="submit"
               variant="primary"
               size="md"
               disabled={submitting}
             >
-              {submitting
-                ? "Saving…"
-                : isEdit
-                  ? "Save Changes"
-                  : "Add to Board"}
-            </FlapButton>
+              {submitting ? "Saving…" : isEdit ? "Save Changes" : "Add Task"}
+            </BrutalButton>
           </div>
         </form>
       </DialogContent>
@@ -206,8 +200,8 @@ function Field({
     <label className="flex flex-col gap-1.5">
       <span
         className={cn(
-          "text-xs uppercase tracking-[0.2em]",
-          required ? "text-amber" : "amber-muted"
+          "font-display text-[11px] uppercase tracking-[0.2em]",
+          "text-black"
         )}
       >
         {label}

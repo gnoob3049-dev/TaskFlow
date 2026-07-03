@@ -70,3 +70,70 @@ Priority recommendations for the next phase:
 2. More features: due-date reminders / overdue sort, task search, bulk complete/delete, drag-to-reorder, task tags/categories, CSV export.
 3. More Solari detail: a per-task "departure time" flip clock, a board-wide clock header, sound effects on flip (opt-in), animated board "scanline".
 4. Hardening: input rate-limiting, stronger password policy, JWT refresh, per-user task count limits.
+
+---
+Task ID: 7 (Neo-Brutalism UI Overhaul)
+Agent: Z.ai Code (main)
+Task: Replace the Solari split-flap aesthetic with a strict Neo-Brutalism design system (tryclico.com-inspired) across the entire TaskFlow app.
+
+Work Log:
+- Read the shadcn primitives that needed brutalist overrides: `toaster.tsx`, `toast.tsx`, `alert-dialog.tsx`, `input.tsx`, `textarea.tsx` (to know which class hooks to target).
+- Rewrote `src/app/globals.css` as a Neo-Brutalism design system:
+  - Palette: `--paper #f4f3ee` (off-white bg), `--ink #000`, accents `--yellow #ffe500` (primary), `--blue #3b5bff` (secondary), `--pink #ff2e63` (destructive/high), `--mint #00d4a0`.
+  - Forced `--radius: 0px` (sharp corners everywhere) + a global `border-radius: 0 !important` reset.
+  - shadcn tokens remapped so every shadcn component inherits brutalist values (black borders, white cards, black text, yellow primary, pink destructive).
+  - Hard shadow scale: `--shadow-brutal-xs/sm/lg/xl` (2/3/4/6/8px solid offset black, no blur).
+  - Component classes: `.brutal-bg` (off-white + subtle black dot grid), `.brutal-card`, `.brutal-press` (tactile press-into-shadow: hover → translate(2,2) + shadow 2px; active → translate(4,4) + shadow 0), `.brutal-btn` (+ `-primary/-blue/-danger/-ink`), `.brutal-input` (focus lifts: translate(-1,-1) + shadow 6px), `.brutal-tag`, `.brutal-divider` (2px black), `.brutal-chip` (filter, `data-active` → yellow).
+  - Global overrides for radix Toast/Select/Dialog/AlertDialog → sharp corners, 2px black borders, hard shadows; Select items highlight yellow on focus.
+  - Keyframes: `brutal-marquee`, `brutal-blink`, `brutal-bar` (loader).
+- Updated `src/app/layout.tsx`: switched fonts from Share Tech Mono → **Space Grotesk** (300–700, body) + **Archivo Black** (display headings) via `next/font/google`. Updated metadata title/description to "Brutalist Task Board".
+- Created new `src/components/brutalist/` module (replacing the deleted `solari/` module):
+  - `BrutalBackground` — off-white + dot grid canvas.
+  - `BrutalCard` — index-card surface (2px black border, hard shadow, optional `pressable`).
+  - `BrutalDivider` — 2px black rule.
+  - `BrutalButton` — thick border, hard shadow, snappy press; variants default/primary(yellow)/blue/danger(pink)/ink(black); sizes sm/md/lg.
+  - `BrutalHeading` — oversized heavy display text; words/chars slide up into place with a mechanical stagger. (Fixed: default tag = `span` to avoid nested-`<h1>` hydration errors.)
+  - `BrutalCounter` — count-up number in a hard-shadow card with a colored accent strip (yellow/blue/pink/ink).
+  - `BrutalLoader` — blocky black bars pulsing with staggered timing (boot screen).
+  - `BrutalMarquee` — horizontal ticker strip on a vivid accent background.
+- Restyled all task components:
+  - `SummaryCards` → 3 `BrutalCounter` cards (Total=yellow, Active=blue, Done=ink) with accent strips + count-up.
+  - `FilterBar` → brutalist chips (`data-active` flips to yellow + presses flat); status + priority groups.
+  - `TaskRow` → brutal card (pressable), hard-shadow checkbox toggle (yellow when done), priority tags (High=pink, Med=yellow, Low=blue), edit/delete icon buttons.
+  - `TaskModal` → yellow header strip, brutal inputs, brutal select, primary/danger buttons.
+  - `ConfirmDeleteDialog` → pink header, danger delete button.
+  - `toaster.tsx` → passed `!rounded-none` to Toast root (global CSS handles the rest).
+- Rewrote all views in brutalist style:
+  - `LandingView` — black-bordered header, yellow marquee ticker, oversized "Task / Flow" hero (Flow in blue), badge, dual CTAs, demo board card (3 pressable rows with colored tags), 3 feature cards (tactile/private/organized with icon tiles).
+  - `RegisterView` / `LoginView` — colored header strips (blue/yellow), brutal card form, validation tags, underline links.
+  - `DashboardView` — header with user + logout, "Hey, name" heading, summary counters, search box (with ✕ clear), filter card, task list, loading skeleton + empty state. **New feature added: task search** (title/description).
+  - `NotFoundView` — pink-header card, "404" hero, brutal loader, back button.
+- Updated `src/app/page.tsx` boot screen to use `BrutalLoader` inside a brutal card.
+- Deleted the old `src/components/solari/` folder (no longer referenced).
+- Fixed a hydration error: `<h1>` cannot nest `<h1>` — changed `BrutalHeading` default tag from `h1` to `span` (the wrapping `<h1>` in views provides semantics).
+- `bun run lint` → 0 errors / 0 warnings.
+
+Stage Summary (verification via agent-browser + VLM):
+- Computed styles confirm the theme: bg `rgb(244,243,238)`, text `rgb(0,0,0)`, font Space Grotesk, `--yellow #ffe500`, dot-grid background present.
+- VLM confirmed all 6 Neo-Brutalism principles: off-white/cream bg with dot grid ✓, thick black borders + hard solid offset shadows (no blur) ✓, sharp corners ✓, vivid yellow/blue/pink accents ✓, bold heavy sans-serif type ✓, overall Neo-Brutalism ✓.
+- Full flow re-verified after redesign:
+  - Register (Grace Hopper) → POST 201 → dashboard.
+  - Create 3 tasks (HIGH/MED/LOW) → counters 03/03/00.
+  - Toggle complete → PUT 200 → counters 03/02/01, button flips to "Mark as active".
+  - Status filter Done → 1 row; All → 3 rows. Priority filter HIGH → 1 row (DEBUG task). **Search** "tests" → 1 row, "documentation" → 1 row, ✕ clear → 3 rows return.
+  - Edit → modal prefilled, PUT 200, title updates.
+  - Delete → confirm dialog → DELETE 200 → counters 02/01/01.
+  - Logout → token null, redirect to login. Login → dashboard with 2 persisted tasks.
+- Sticky footer: short content (login, 1440×900) footerBottom = 900 = vpH (sticks); long content (mobile dashboard, 390×844) footerBottom = 1262 = bodyH (pushed, no overlap).
+- No page errors; no console errors; no hydration warnings after the heading fix.
+
+Unresolved issues / risks:
+- None blocking. The dot-grid background is subtle on purpose; if a denser grid is wanted later, reduce the 22px tile size.
+- `--mint #00d4a0` is defined but currently unused (reserved for a future "completed" success state if green is wanted).
+- Search uses client-side filtering of the already-loaded list (fine for the sandbox scale); for very large task sets, server-side search would be better.
+
+Priority recommendations for the next phase:
+1. More brutalist detail: sticker-style rotated tags, a "stamp" animation when a task is marked done, a board-wide analog clock header, keyboard shortcuts (n=new, /=search).
+2. More features: due-date sorting, overdue highlighting in the summary, task duplication, bulk select/delete, CSV export, drag-to-reorder, subtasks.
+3. Micro-interactions: confetti or a "DONE" stamp on completion; marquee that pauses on hover.
+4. Accessibility pass: ensure focus rings are high-contrast (black outline) on all interactive elements; add `aria-pressed` to filter chips and toggle.

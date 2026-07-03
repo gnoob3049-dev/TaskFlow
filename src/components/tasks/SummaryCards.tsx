@@ -1,8 +1,7 @@
 "use client";
 
 import { motion } from "framer-motion";
-import { SplitFlapCounter } from "@/components/solari/SplitFlapCounter";
-import { cn } from "@/lib/utils";
+import { BrutalCounter } from "@/components/brutalist";
 
 interface SummaryCardsProps {
   total: number;
@@ -16,23 +15,23 @@ export function SummaryCards({ total, active, completed }: SummaryCardsProps) {
       <SummaryCard
         label="Total"
         value={total}
-        digits={3}
-        accent="amber"
+        accent="yellow"
         delay={0}
+        suffix="tasks"
       />
       <SummaryCard
         label="Active"
         value={active}
-        digits={3}
-        accent="amber"
-        delay={0.12}
+        accent="blue"
+        delay={0.08}
+        suffix="open"
       />
       <SummaryCard
-        label="Completed"
+        label="Done"
         value={completed}
-        digits={3}
-        accent="amber"
-        delay={0.24}
+        accent="ink"
+        delay={0.16}
+        suffix="complete"
       />
     </div>
   );
@@ -41,44 +40,29 @@ export function SummaryCards({ total, active, completed }: SummaryCardsProps) {
 function SummaryCard({
   label,
   value,
-  digits,
   accent,
   delay,
+  suffix,
 }: {
   label: string;
   value: number;
-  digits: number;
-  accent: "amber";
+  accent: "yellow" | "blue" | "pink" | "ink";
   delay: number;
+  suffix: string;
 }) {
   return (
     <motion.div
-      initial={{ opacity: 0, y: 10 }}
+      initial={{ opacity: 0, y: 12 }}
       animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.4, delay, ease: "easeOut" }}
-      className="solari-panel flex flex-col gap-3 rounded-md p-4 sm:p-5"
+      transition={{ duration: 0.22, delay, ease: [0.2, 0.6, 0.2, 1] }}
     >
-      <div className="flex items-center justify-between">
-        <span className="amber-muted text-[11px] uppercase tracking-[0.25em]">
+      <BrutalCounter value={value} accent={accent} className="h-full" />
+      <div className="mt-2 flex items-center justify-between px-1">
+        <span className="font-display text-xs uppercase tracking-[0.2em] text-black">
           {label}
         </span>
-        <span className="amber-dim text-[10px] uppercase tracking-widest">
-          ●●●
-        </span>
-      </div>
-      <div className="flex items-center justify-center py-1">
-        <SplitFlapCounter
-          value={value}
-          digits={digits}
-          size="lg"
-          duration={900}
-        />
-      </div>
-      <div className="groove-divider" />
-      <div className="flex items-center justify-between text-[10px] uppercase tracking-widest">
-        <span className={cn("amber-dim")}>Entries</span>
-        <span className={cn("amber-muted")}>
-          {value === 1 ? "1 record" : `${value} records`}
+        <span className="text-[11px] font-semibold uppercase tracking-widest text-neutral-500">
+          {suffix}
         </span>
       </div>
     </motion.div>

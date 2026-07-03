@@ -3,7 +3,7 @@
 import { useEffect } from "react";
 import { AuthProvider, useAuth } from "@/context/AuthContext";
 import { NavProvider, useNav, type View } from "@/context/NavContext";
-import { GrooveBackground, SplitFlapLoader } from "@/components/solari";
+import { BrutalBackground, BrutalCard, BrutalLoader } from "@/components/brutalist";
 import { LandingView } from "@/views/LandingView";
 import { RegisterView } from "@/views/RegisterView";
 import { LoginView } from "@/views/LoginView";
@@ -58,14 +58,17 @@ function AppShell() {
 
 function BootScreen() {
   return (
-    <GrooveBackground className="flex min-h-screen flex-col items-center justify-center gap-6 px-4">
-      <div className="flex flex-col items-center gap-6">
-        <SplitFlapLoader text="TASKFLOW" size="lg" cycleDuration={1200} />
-        <p className="amber-muted text-[11px] uppercase tracking-[0.4em]">
-          · spinning up the board ·
+    <BrutalBackground className="flex min-h-screen flex-col items-center justify-center gap-6 px-4">
+      <BrutalCard className="flex flex-col items-center gap-6 px-10 py-12">
+        <span className="flex size-12 items-center justify-center border-2 border-black bg-[var(--yellow)] font-display text-2xl">
+          T
+        </span>
+        <BrutalLoader bars={5} />
+        <p className="font-display text-[11px] uppercase tracking-[0.3em] text-black">
+          Loading board…
         </p>
-      </div>
-    </GrooveBackground>
+      </BrutalCard>
+    </BrutalBackground>
   );
 }
 
