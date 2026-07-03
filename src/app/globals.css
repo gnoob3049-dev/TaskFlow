@@ -1,0 +1,404 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --font-sans: var(--font-sharetech);
+  --font-mono: var(--font-sharetech);
+  --color-sidebar-ring: var(--sidebar-ring);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar: var(--sidebar);
+  --color-chart-5: var(--chart-5);
+  --color-chart-4: var(--chart-4);
+  --color-chart-3: var(--chart-3);
+  --color-chart-2: var(--chart-2);
+  --color-chart-1: var(--chart-1);
+  --color-ring: var(--ring);
+  --color-input: var(--input);
+  --color-border: var(--border);
+  --color-destructive: var(--destructive);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent: var(--accent);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-muted: var(--muted);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-secondary: var(--secondary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary: var(--primary);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-popover: var(--popover);
+  --color-card-foreground: var(--card-foreground);
+  --color-card: var(--card);
+  --color-amber: var(--amber);
+  --color-amber-muted: var(--amber-muted);
+  --color-amber-dim: var(--amber-dim);
+  --color-charcoal: var(--charcoal);
+  --color-charcoal-light: var(--charcoal-light);
+  --color-panel: var(--panel);
+  --color-panel-border: var(--panel-border);
+  --color-panel-groove: var(--panel-groove);
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+}
+
+:root {
+  --radius: 0.25rem;
+
+  /* Solari split-flap palette */
+  --charcoal: #1a1a1a;
+  --charcoal-light: #242424;
+  --panel: #1f1f1f;
+  --panel-border: #333333;
+  --panel-groove: #2a2a2a;
+  --amber: #e8a840;
+  --amber-muted: #8a6a28;
+  --amber-dim: #5a4a1e;
+
+  /* shadcn tokens mapped onto the Solari palette (forced dark) */
+  --background: #1a1a1a;
+  --foreground: #e8a840;
+  --card: #1f1f1f;
+  --card-foreground: #e8a840;
+  --popover: #1f1f1f;
+  --popover-foreground: #e8a840;
+  --primary: #e8a840;
+  --primary-foreground: #1a1a1a;
+  --secondary: #2a2a2a;
+  --secondary-foreground: #e8a840;
+  --muted: #242424;
+  --muted-foreground: #8a6a28;
+  --accent: #2a2a2a;
+  --accent-foreground: #e8a840;
+  --destructive: #c0492b;
+  --border: #333333;
+  --input: #333333;
+  --ring: #e8a840;
+  --chart-1: #e8a840;
+  --chart-2: #c98a2c;
+  --chart-3: #8a6a28;
+  --chart-4: #5a4a1e;
+  --chart-5: #3a2e14;
+  --sidebar: #1f1f1f;
+  --sidebar-foreground: #e8a840;
+  --sidebar-primary: #e8a840;
+  --sidebar-primary-foreground: #1a1a1a;
+  --sidebar-accent: #2a2a2a;
+  --sidebar-accent-foreground: #e8a840;
+  --sidebar-border: #333333;
+  --sidebar-ring: #e8a840;
+}
+
+.dark {
+  --background: #1a1a1a;
+  --foreground: #e8a840;
+  --card: #1f1f1f;
+  --card-foreground: #e8a840;
+  --popover: #1f1f1f;
+  --popover-foreground: #e8a840;
+  --primary: #e8a840;
+  --primary-foreground: #1a1a1a;
+  --secondary: #2a2a2a;
+  --secondary-foreground: #e8a840;
+  --muted: #242424;
+  --muted-foreground: #8a6a28;
+  --accent: #2a2a2a;
+  --accent-foreground: #e8a840;
+  --destructive: #c0492b;
+  --border: #333333;
+  --input: #333333;
+  --ring: #e8a840;
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  html,
+  body {
+    background-color: var(--charcoal);
+    color: var(--amber);
+  }
+  body {
+    font-family: var(--font-sharetech), ui-monospace, "SFMono-Regular", Menlo,
+      Consolas, monospace;
+    font-feature-settings: "tnum" 1;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+  /* Amber caret + selection */
+  ::selection {
+    background: rgba(232, 168, 64, 0.28);
+    color: #fff;
+  }
+  ::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+  ::-webkit-scrollbar-track {
+    background: #141414;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: #333;
+    border: 2px solid #141414;
+    border-radius: 0;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: #4a4a4a;
+  }
+}
+
+@layer components {
+  /* Full-page split-flap departure board background: subtle horizontal groove
+     lines every 4px + a large soft amber ambient glow. */
+  .solari-bg {
+    background-color: #1a1a1a;
+    background-image: repeating-linear-gradient(
+      to bottom,
+      rgba(255, 255, 255, 0.018) 0px,
+      rgba(255, 255, 255, 0.018) 1px,
+      transparent 1px,
+      transparent 4px
+    );
+    position: relative;
+  }
+  .solari-bg::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    background: radial-gradient(
+      ellipse 70% 50% at 50% 35%,
+      rgba(232, 168, 64, 0.12) 0%,
+      rgba(232, 168, 64, 0.05) 35%,
+      transparent 70%
+    );
+    z-index: 0;
+  }
+  .solari-bg > * {
+    position: relative;
+    z-index: 1;
+  }
+
+  /* Recessed display housing: dark panel, 1px #333 border, inset shadow +
+     faint horizontal vent lines in the background. */
+  .solari-panel {
+    background-color: #1f1f1f;
+    background-image: repeating-linear-gradient(
+      to bottom,
+      rgba(0, 0, 0, 0.28) 0px,
+      rgba(0, 0, 0, 0.28) 1px,
+      transparent 1px,
+      transparent 6px
+    );
+    border: 1px solid #333333;
+    box-shadow:
+      inset 0 1px 0 rgba(0, 0, 0, 0.6),
+      inset 0 0 24px rgba(0, 0, 0, 0.55),
+      0 1px 0 rgba(255, 255, 255, 0.03);
+    border-radius: var(--radius);
+  }
+
+  /* A slightly deeper, plainer inset cell (used for inputs, digit housings). */
+  .solari-cell {
+    background-color: #161616;
+    border: 1px solid #333333;
+    box-shadow:
+      inset 0 2px 6px rgba(0, 0, 0, 0.7),
+      inset 0 0 0 1px rgba(0, 0, 0, 0.4);
+    border-radius: 2px;
+  }
+
+  /* Physical groove divider: 1px line with light top edge + dark bottom
+     shadow, like a machined groove. */
+  .groove-divider {
+    height: 1px;
+    width: 100%;
+    background: #2c2c2c;
+    box-shadow:
+      0 -1px 0 rgba(255, 255, 255, 0.04),
+      0 1px 0 rgba(0, 0, 0, 0.8);
+    border: 0;
+  }
+
+  /* Small dark box that houses a single flap character / digit. */
+  .digit-housing {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: #121212;
+    border: 1px solid #333;
+    box-shadow:
+      inset 0 2px 5px rgba(0, 0, 0, 0.8),
+      inset 0 -1px 0 rgba(255, 255, 255, 0.04);
+    border-radius: 3px;
+    color: var(--amber);
+    text-shadow: 0 0 8px rgba(232, 168, 64, 0.45);
+    overflow: hidden;
+    perspective: 400px;
+    line-height: 1;
+  }
+
+  /* A flap row button: dark background, amber text; hover lightens as if the
+     flap is being pressed. */
+  .flap-btn {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    background: #202020;
+    background-image: repeating-linear-gradient(
+      to bottom,
+      rgba(0, 0, 0, 0.25) 0px,
+      rgba(0, 0, 0, 0.25) 1px,
+      transparent 1px,
+      transparent 5px
+    );
+    color: var(--amber);
+    border: 1px solid #333;
+    border-radius: 3px;
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.04),
+      0 2px 0 rgba(0, 0, 0, 0.6);
+    text-shadow: 0 0 8px rgba(232, 168, 64, 0.4);
+    transition:
+      background-color 0.15s ease,
+      box-shadow 0.15s ease,
+      transform 0.05s ease;
+    cursor: pointer;
+    font-family: var(--font-sharetech), monospace;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+  .flap-btn:hover {
+    background-color: #2c2618;
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.06),
+      0 2px 0 rgba(0, 0, 0, 0.6),
+      0 0 14px rgba(232, 168, 64, 0.18);
+  }
+  .flap-btn:active {
+    transform: translateY(1px);
+    box-shadow:
+      inset 0 2px 5px rgba(0, 0, 0, 0.7),
+      0 0 0 rgba(0, 0, 0, 0);
+  }
+  .flap-btn:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+
+  .flap-btn-primary {
+    background: #2a2110;
+    border-color: #5a4a1e;
+    color: #ffd98a;
+  }
+  .flap-btn-primary:hover {
+    background: #3a2e16;
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.07),
+      0 0 18px rgba(232, 168, 64, 0.3);
+  }
+
+  .flap-btn-danger {
+    border-color: #5a2418;
+    color: #e88a6a;
+  }
+  .flap-btn-danger:hover {
+    background: #2a1410;
+    box-shadow: 0 0 14px rgba(192, 73, 43, 0.25);
+  }
+
+  /* Inset amber text input. */
+  .solari-input {
+    background: #141414;
+    border: 1px solid #333;
+    color: var(--amber);
+    caret-color: var(--amber);
+    border-radius: 3px;
+    box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.7);
+    font-family: var(--font-sharetech), monospace;
+    letter-spacing: 0.04em;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+  }
+  .solari-input::placeholder {
+    color: #5a4a1e;
+  }
+  .solari-input:focus {
+    outline: none;
+    border-color: #8a6a28;
+    box-shadow:
+      inset 0 2px 6px rgba(0, 0, 0, 0.7),
+      0 0 0 1px rgba(232, 168, 64, 0.25),
+      0 0 14px rgba(232, 168, 64, 0.15);
+  }
+
+  .amber-glow {
+    text-shadow: 0 0 8px rgba(232, 168, 64, 0.45);
+  }
+  .amber-muted {
+    color: var(--amber-muted);
+  }
+  .amber-dim {
+    color: var(--amber-dim);
+  }
+}
+
+@layer utilities {
+  .text-balance {
+    text-wrap: balance;
+  }
+  .perspective-400 {
+    perspective: 400px;
+  }
+  .transform-3d {
+    transform-style: preserve-3d;
+  }
+}
+
+/* ---- Split-flap keyframes ---- */
+@keyframes solari-blink {
+  0%,
+  49% {
+    opacity: 1;
+  }
+  50%,
+  100% {
+    opacity: 0.15;
+  }
+}
+.animate-solari-blink {
+  animation: solari-blink 1.1s steps(1, end) infinite;
+}
+
+@keyframes solari-glow-pulse {
+  0%,
+  100% {
+    opacity: 0.55;
+  }
+  50% {
+    opacity: 0.9;
+  }
+}
+.animate-solari-glow {
+  animation: solari-glow-pulse 4s ease-in-out infinite;
+}
+
+@keyframes solari-scan {
+  0% {
+    transform: translateY(-100%);
+  }
+  100% {
+    transform: translateY(100%);
+  }
+}

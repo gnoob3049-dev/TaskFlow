@@ -1,0 +1,112 @@
+import { NextRequest } from "next/server";
+import { db } from "@/lib/db";
+import { verifyAuth, unauthorizedResponse } from "@/lib/auth";
+import type { Priority, Task } from "@/lib/types";
+
+const VALID_PRIORITIES: Priority[] = ["Low", "Medium", "High"];
+
+function serialize(t: {
+  id: string;
+  title: string;
+  description: string | null;
+  dueDate: Date | null;
+  priority: string;
+  done: boolean;
+  userId: string;
+  createdAt: Date;
+  updatedAt: Date;
+}): Task {
+  return {
+    id: t.id,
+    title: t.title,
+    description: t.description,
+    dueDate: t.dueDate ? t.dueDate.toISOString() : null,
+    priority: t.priority as Priority,
+    done: t.done,
+    userId: t.userId,
+    createdAt: t.createdAt.toISOString(),
+    updatedAt: t.updatedAt.toISOString(),
+  };
+}
+
+/**
+ * GET /api/tasks
+ * Returns all tasks for the authenticated user (filtered by userId on backend).
+ */
+export async function GET(req: NextRequest) {
+  const auth = await verifyAuth(req);
+  if (!auth) return unauthorizedResponse();
+
+  try {
+    const tasks = await db.task.findMany({
+      where: { userId: auth.userId },
+      orderBy: [{ done: "asc" }, { createdAt: "desc" }],
+    });
+    return Response.json({ tasks: tasks.map(serialize) }, { status: 200 });
+  } catch (err) {
+    console.error("[tasks GET] error:", err);
+    return Response.json(
+      { error: "Failed to fetch tasks." },
+      { status: 500 }
+    );
+  }
+}
+
+/**
+ * POST /api/tasks
+ * Creates a new task for the authenticated user.
+ */
+export async function POST(req: NextRequest) {
+  const auth = await verifyAuth(req);
+  if (!auth) return unauthorizedResponse();
+
+  try {
+    const body = await req.json().catch(() => null);
+    if (!body) {
+      return Response.json({ error: "Invalid request body." }, { status: 400 });
+    }
+
+    const title: string = (body.title ?? "").toString().trim();
+    if (!title) {
+      return Response.json(
+        { error: "Title is required." },
+        { status: 400 }
+      );
+    }
+
+    const description: string | null = body.description
+      ? String(body.description).trim()
+      : null;
+
+    let dueDate: Date | null = null;
+    if (body.dueDate) {
+      const d = new Date(body.dueDate);
+      if (!isNaN(d.getTime())) dueDate = d;
+    }
+
+    const priority: Priority = VALID_PRIORITIES.includes(body.priority)
+      ? (body.priority as Priority)
+      : "Medium";
+
+    const done: boolean = Boolean(body.done);
+
+    const task = await db.task.create({
+      data: {
+        title,
+        description,
+        dueDate,
+        priority,
+        done,
+        userId: auth.userId,
+      },
+    });
+
+    return Response.json({ task: serialize(task) }, { status: 201 });
+  } catch (err) {
+    console.error("[tasks POST] error:", err);
+    return Response.json(
+      { error: "Failed to create task." },
+      { status: 500 }
+    );
+  }
+}
