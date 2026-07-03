@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Check, Pencil, Trash2, Clock, Copy } from "lucide-react";
+import { Check, Pencil, Trash2, Clock, Copy, Archive } from "lucide-react";
 import { motion } from "framer-motion";
 import { cn } from "@/lib/utils";
 import type { Priority, Task } from "@/lib/types";
@@ -60,6 +60,7 @@ export function TaskRow({
   onEdit,
   onDelete,
   onDuplicate,
+  onArchive,
   selectMode = false,
   selected = false,
   onSelectToggle,
@@ -72,6 +73,7 @@ export function TaskRow({
   onEdit: () => void;
   onDelete: () => void;
   onDuplicate: () => void;
+  onArchive: () => void;
   selectMode?: boolean;
   selected?: boolean;
   onSelectToggle?: () => void;
@@ -219,6 +221,14 @@ export function TaskRow({
           className="brutal-btn flex size-9 items-center justify-center !px-0 shadow-brutal-xs"
         >
           <Copy className="size-4" />
+        </button>
+        <button
+          type="button"
+          onClick={onArchive}
+          aria-label="Archive task"
+          className="brutal-btn flex size-9 items-center justify-center !px-0 shadow-brutal-xs"
+        >
+          <Archive className="size-4" />
         </button>
         <button
           type="button"

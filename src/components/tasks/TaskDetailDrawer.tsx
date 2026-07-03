@@ -13,6 +13,9 @@ import {
   Calendar,
   Flag,
   FileText,
+  Archive,
+  Plus,
+  ListChecks,
 } from "lucide-react";
 import {
   Select,
@@ -32,12 +35,15 @@ import {
 
 interface TaskDetailDrawerProps {
   task: Task | null;
+  subtasks: Task[];
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onUpdate: (id: string, input: Partial<Task>) => Promise<void>;
   onToggle: (task: Task) => void;
   onDelete: (task: Task) => void;
   onDuplicate: (task: Task) => void;
+  onArchive: (task: Task) => void;
+  onCreateSubtask: (parentId: string, title: string) => Promise<void>;
   onTagClick?: (tag: string) => void;
 }
 
@@ -67,18 +73,22 @@ function formatCreated(iso: string): string {
 
 export function TaskDetailDrawer({
   task,
+  subtasks,
   open,
   onOpenChange,
   onUpdate,
   onToggle,
   onDelete,
   onDuplicate,
+  onArchive,
+  onCreateSubtask,
   onTagClick,
 }: TaskDetailDrawerProps) {
   const [editTitle, setEditTitle] = useState(false);
   const [titleDraft, setTitleDraft] = useState("");
   const [editDesc, setEditDesc] = useState(false);
   const [descDraft, setDescDraft] = useState("");
+  const [newSubtask, setNewSubtask] = useState("");
 
   // Sync drafts when the displayed task changes.
   useEffect(() => {
@@ -88,6 +98,7 @@ export function TaskDetailDrawer({
     setDescDraft(task.description ?? "");
     setEditTitle(false);
     setEditDesc(false);
+    setNewSubtask("");
     /* eslint-enable react-hooks/set-state-in-effect */
   }, [task?.id]);
 
@@ -352,6 +363,94 @@ export function TaskDetailDrawer({
                 </div>
               </section>
 
+              {/* Subtasks */}
+              <section>
+                <div className="mb-2 flex items-center justify-between">
+                  <div className="flex items-center gap-1.5">
+                    <ListChecks className="size-3.5 text-muted-foreground" />
+                    <span className="font-display text-[10px] uppercase tracking-[0.2em] text-muted-foreground">
+                      Subtasks
+                    </span>
+                  </div>
+                  {subtasks.length > 0 && (
+                    <span className="font-display text-[10px] text-muted-foreground">
+                      {subtasks.filter((s) => s.done).length}/{subtasks.length} done
+                    </span>
+                  )}
+                </div>
+
+                {/* Subtask list */}
+                {subtasks.length > 0 && (
+                  <div className="mb-2 space-y-2">
+                    {subtasks.map((st) => (
+                      <div
+                        key={st.id}
+                        className="brutal-card flex items-center gap-2 p-2 shadow-brutal-xs"
+                      >
+                        <button
+                          type="button"
+                          onClick={() => onToggle(st)}
+                          aria-label={st.done ? "Mark subtask active" : "Mark subtask done"}
+                          aria-pressed={st.done}
+                          className={cn(
+                            "flex size-6 shrink-0 items-center justify-center border-2 border-border",
+                            st.done ? "bg-[var(--yellow)]" : "bg-card"
+                          )}
+                        >
+                          {st.done && <Check className="size-3.5" strokeWidth={3} />}
+                        </button>
+                        <span
+                          className={cn(
+                            "flex-1 text-sm font-medium",
+                            st.done ? "text-muted-foreground line-through" : "text-foreground"
+                          )}
+                        >
+                          {st.title}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => onDelete(st)}
+                          aria-label="Delete subtask"
+                          className="text-muted-foreground hover:text-[var(--pink)]"
+                        >
+                          <X className="size-3.5" />
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                )}
+
+                {/* Add subtask */}
+                <div className="flex gap-2">
+                  <input
+                    type="text"
+                    value={newSubtask}
+                    onChange={(e) => setNewSubtask(e.target.value)}
+                    onKeyDown={async (e) => {
+                      if (e.key === "Enter" && newSubtask.trim() && task) {
+                        await onCreateSubtask(task.id, newSubtask.trim());
+                        setNewSubtask("");
+                      }
+                    }}
+                    placeholder="Add a subtask…"
+                    className="brutal-input h-9 flex-1 px-3 text-sm shadow-brutal-xs"
+                  />
+                  <BrutalButton
+                    size="sm"
+                    variant="primary"
+                    onClick={async () => {
+                      if (newSubtask.trim() && task) {
+                        await onCreateSubtask(task.id, newSubtask.trim());
+                        setNewSubtask("");
+                      }
+                    }}
+                    disabled={!newSubtask.trim()}
+                  >
+                    <Plus className="size-3.5" />
+                  </BrutalButton>
+                </div>
+              </section>
+
               {/* Actions */}
               <section className="flex flex-wrap gap-2 border-t-2 border-border pt-4">
                 <BrutalButton
@@ -361,6 +460,13 @@ export function TaskDetailDrawer({
                 >
                   <Copy className="size-3.5" />
                   Duplicate
+                </BrutalButton>
+                <BrutalButton
+                  size="sm"
+                  onClick={() => onArchive(task)}
+                >
+                  <Archive className="size-3.5" />
+                  Archive
                 </BrutalButton>
                 <BrutalButton
                   size="sm"

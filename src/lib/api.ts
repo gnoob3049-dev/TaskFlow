@@ -39,8 +39,10 @@ export const authApi = {
 };
 
 export const taskApi = {
-  list: async () => {
-    const { data } = await api.get<{ tasks: Task[] }>("/tasks");
+  list: async (archived = false) => {
+    const { data } = await api.get<{ tasks: Task[] }>(
+      `/tasks${archived ? "?archived=true" : ""}`
+    );
     return data.tasks;
   },
   create: async (input: TaskInput) => {

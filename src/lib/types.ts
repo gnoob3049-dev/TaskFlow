@@ -14,7 +14,10 @@ export interface Task {
   dueDate: string | null;
   priority: Priority;
   done: boolean;
+  archived: boolean;
   tags: string[];
+  parentId: string | null;
+  order: number;
   userId: string;
   createdAt: string;
   updatedAt: string;
@@ -31,7 +34,9 @@ export interface TaskInput {
   dueDate?: string | null;
   priority?: Priority;
   done?: boolean;
+  archived?: boolean;
   tags?: string[];
+  parentId?: string | null;
 }
 
 export const PRIORITIES: Priority[] = ["Low", "Medium", "High"];

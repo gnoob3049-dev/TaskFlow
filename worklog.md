@@ -386,3 +386,74 @@ Goal: Add click-to-filter tags, a full task detail drawer with inline editing, a
 5. **Recurring tasks** — repeat daily/weekly/monthly.
 6. **Task search by tag** in the command palette (currently searches titles only).
 7. **Export stats** as an image/CSV.
+
+---
+Task ID: 12 (Cron Review — Archiving + Subtasks Round 5)
+Agent: Z.ai Code (cron webDevReview)
+Task: Assess project status, QA via agent-browser, then add task archiving and subtasks.
+
+## Current project status description/assessment
+- TaskFlow is a stable Neo-Brutalist task manager with tags, command palette, dark mode, bulk select, detail drawer, stats view, tag filtering, CSV export, keyboard shortcuts, sorting, search, duplication, clear-completed, DONE stamp, progress bar, and accessibility pass.
+- QA at start of this round: dev server running, dashboard renders with 4 tasks, no page/console/hydration errors. Stable.
+- No bugs found; proceeded to implement task archiving and subtasks.
+
+## Current goals / completed modifications / verification results
+Goal: Add task archiving (archive instead of delete, with restore) and subtasks (checklist breakdowns within the detail drawer).
+
+### 1. Task Archiving
+- **Schema**: added `archived Boolean @default(false)` and `order Int @default(0)` to the Task model. Pushed with `bun run db:push`.
+- **Types**: `Task.archived: boolean`, `Task.order: number`, `TaskInput.archived?: boolean`.
+- **Backend**: GET `/api/tasks` now accepts `?archived=true` to include archived tasks (default excludes them). PUT accepts `archived` boolean. Serialize functions updated to include `archived`, `parentId`, `order`.
+- **Hook**: `archiveTask(id)` (optimistic remove from list + PUT archived=true), `restoreTask(id)` (PUT archived=false + refresh).
+- **API client**: `taskApi.list(archived=false)` — passes the query param.
+- **TaskRow**: new `onArchive` prop + Archive icon button (between Duplicate and Edit).
+- **DashboardView**:
+  - "Archive"/"Board" toggle button in the toolbar (flips `showArchived` state).
+  - When `showArchived` is true: summary cards, search/filters/sort, and select-all bar are hidden; the archived tasks list renders with Restore + Delete buttons per row.
+  - Archived tasks are fetched on-demand via `taskApi.list(true)` when the archive view opens.
+  - Empty archive state: "Archive Is Empty" card with Archive icon + explanatory text.
+  - `handleRestore` calls `restoreTask` + `refresh()` to reload the board.
+
+### 2. Subtasks
+- **Schema**: added `parentId String?` to the Task model with a self-relation `"Subtasks"` (onDelete: Cascade). A task with `parentId = null` is top-level; `parentId` set means it's a subtask. One level only (subtasks can't have subtasks — enforced in the API).
+- **Types**: `Task.parentId: string | null`, `TaskInput.parentId?: string | null`.
+- **Backend**: POST `/api/tasks` accepts `parentId` — verifies the parent exists, belongs to the same user, and is a top-level task (no nested subtasks).
+- **Hook**: `createSubtask(parentId, title)` — creates a subtask via the API and adds it to the local tasks array.
+- **DashboardView**: `topLevelTasks` memo filters out subtasks (`!t.parentId`) so they don't appear as rows on the main board. `detailSubtasks` memo filters subtasks for the open drawer's parent. Stats/summary/command palette all use `topLevelTasks`.
+- **TaskDetailDrawer**: new `subtasks`, `onArchive`, `onCreateSubtask` props. Added a "Subtasks" section with:
+  - A progress count ("N/M done").
+  - A list of subtask rows (toggle checkbox + title + delete X).
+  - An "Add a subtask…" input + Plus button (Enter or click to add).
+  - Subtasks can be toggled done/undone and deleted directly from the drawer.
+  - Archive button added to the drawer's actions section.
+
+### Bug fixed during dev
+- **Missing `cn` import**: the archived tasks rendering in DashboardView used `cn()` but the import was missing → client-side error when opening the archive view. Fixed by adding `import { cn } from "@/lib/utils"`.
+- **Restore not refreshing**: `archiveTask` removes the task from the local `tasks` array, so `restoreTask`'s `prev.map` didn't find it. Fixed `handleRestore` to call `refresh()` after restoring.
+
+### Verification (agent-browser + VLM)
+- Lint: `bun run lint` → 0 errors / 0 warnings.
+- Dashboard loads with 4 tasks, Archive button on each row, Archive/Board toggle in toolbar.
+- **Archive**: click Archive on a task → PUT 200 (archived=true) → 3 rows on board. ✓
+- **Archive view**: click "Archive" toggle → shows the archived task with #design #urgent tags + RESTORE button. ✓
+- **Restore**: click Restore → PUT 200 (archived=false) + refresh → archive empty, board back to 4 tasks. ✓
+- **Subtasks**: open detail drawer → "SUBTASKS" section with "Add a subtask…" input. Add "Reproduce the bug" → POST 201 → "0/1 done". Add "Write fix patch" → "0/2 done". Toggle first subtask → PUT 200 → "1/2 done". ✓
+- Subtasks correctly excluded from the main board (4 rows, not 6). ✓
+- Dark mode: dashboard renders correctly (htmlClass="dark", 4 rows). ✓
+- Mobile (390×844): footer pushed naturally (footerBottom = bodyH = 2195, no overlap). ✓
+- No page/console/hydration errors.
+
+## Unresolved issues or risks, and priority recommendations for the next phase
+- None blocking. All features verified working in both light and dark modes.
+- Subtasks are limited to one level (no nested subtasks) — enforced in the API.
+- Archived tasks are fetched on-demand when the archive view opens (not kept in sync live); if an archived task is modified elsewhere, the archive view won't update until re-toggled.
+- The `order` field is in the schema but not yet used for drag-to-reorder.
+
+### Priority recommendations for the next phase
+1. **Drag-to-reorder** tasks (dnd-kit installed) — the `order` field is already in the schema; wire up DnD + update API for reordering.
+2. **Due-date notifications** — browser Notification API for tasks due today.
+3. **Recurring tasks** — repeat daily/weekly/monthly (new `recurrence` field + cron-like expansion).
+4. **Task search by tag** in the command palette (currently searches titles only).
+5. **Subtask progress bar** on the main task row (showing N/M subtasks done).
+6. **Bulk archive** in the bulk-select action bar.
+7. **Export stats** as an image/CSV.

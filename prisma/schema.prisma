@@ -28,12 +28,18 @@ model Task {
   dueDate     DateTime?
   priority    String   @default("Medium") // Low | Medium | High
   done        Boolean  @default(false)
+  archived    Boolean  @default(false)
   tags        String   @default("[]") // JSON-encoded string[] (SQLite has no array type)
+  parentId    String? // null = top-level task; set = this is a subtask
+  order       Int      @default(0) // for manual drag-to-reorder
   userId      String
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 
-  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user   User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  parent Task? @relation("Subtasks", fields: [parentId], references: [id], onDelete: Cascade)
+  subtasks Task[] @relation("Subtasks")
 
   @@index([userId])
+  @@index([parentId])
 }

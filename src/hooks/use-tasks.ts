@@ -222,6 +222,68 @@ export function useTasks(enabled: boolean) {
     [tasks, toast]
   );
 
+  const archiveTask = useCallback(
+    async (id: string) => {
+      try {
+        await taskApi.update(id, { archived: true });
+        setTasks((prev) => prev.filter((t) => t.id !== id));
+        toast({ title: "Task archived" });
+      } catch (err) {
+        const message =
+          err instanceof Error ? err.message : "Failed to archive task.";
+        toast({
+          title: "Could not archive task",
+          description: message,
+          variant: "destructive",
+        });
+        throw err;
+      }
+    },
+    [toast]
+  );
+
+  const restoreTask = useCallback(
+    async (id: string) => {
+      try {
+        await taskApi.update(id, { archived: false });
+        setTasks((prev) =>
+          prev.map((t) => (t.id === id ? { ...t, archived: false } : t))
+        );
+        toast({ title: "Task restored" });
+      } catch (err) {
+        const message =
+          err instanceof Error ? err.message : "Failed to restore task.";
+        toast({
+          title: "Could not restore task",
+          description: message,
+          variant: "destructive",
+        });
+        throw err;
+      }
+    },
+    [toast]
+  );
+
+  const createSubtask = useCallback(
+    async (parentId: string, title: string) => {
+      try {
+        const created = await taskApi.create({ title, parentId });
+        setTasks((prev) => [...prev, created]);
+        return created;
+      } catch (err) {
+        const message =
+          err instanceof Error ? err.message : "Failed to create subtask.";
+        toast({
+          title: "Could not create subtask",
+          description: message,
+          variant: "destructive",
+        });
+        throw err;
+      }
+    },
+    [toast]
+  );
+
   return {
     tasks,
     loading,
@@ -235,5 +297,8 @@ export function useTasks(enabled: boolean) {
     clearCompleted,
     bulkSetDone,
     bulkDelete,
+    archiveTask,
+    restoreTask,
+    createSubtask,
   };
 }

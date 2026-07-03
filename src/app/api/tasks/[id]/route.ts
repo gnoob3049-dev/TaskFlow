@@ -12,7 +12,10 @@ function serialize(t: {
   dueDate: Date | null;
   priority: string;
   done: boolean;
+  archived: boolean;
   tags: string;
+  parentId: string | null;
+  order: number;
   userId: string;
   createdAt: Date;
   updatedAt: Date;
@@ -31,7 +34,10 @@ function serialize(t: {
     dueDate: t.dueDate ? t.dueDate.toISOString() : null,
     priority: t.priority as Priority,
     done: t.done,
+    archived: t.archived,
     tags,
+    parentId: t.parentId,
+    order: t.order,
     userId: t.userId,
     createdAt: t.createdAt.toISOString(),
     updatedAt: t.updatedAt.toISOString(),
@@ -97,6 +103,10 @@ export async function PUT(
 
     if (typeof body.done === "boolean") {
       data.done = body.done;
+    }
+
+    if (typeof body.archived === "boolean") {
+      data.archived = body.archived;
     }
 
     if (body.tags !== undefined) {

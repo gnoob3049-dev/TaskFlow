@@ -12,7 +12,10 @@ function serialize(t: {
   dueDate: Date | null;
   priority: string;
   done: boolean;
+  archived: boolean;
   tags: string;
+  parentId: string | null;
+  order: number;
   userId: string;
   createdAt: Date;
   updatedAt: Date;
@@ -31,7 +34,10 @@ function serialize(t: {
     dueDate: t.dueDate ? t.dueDate.toISOString() : null,
     priority: t.priority as Priority,
     done: t.done,
+    archived: t.archived,
     tags,
+    parentId: t.parentId,
+    order: t.order,
     userId: t.userId,
     createdAt: t.createdAt.toISOString(),
     updatedAt: t.updatedAt.toISOString(),
@@ -41,15 +47,20 @@ function serialize(t: {
 /**
  * GET /api/tasks
  * Returns all tasks for the authenticated user (filtered by userId on backend).
+ * Query param `archived=true` includes archived tasks; by default excludes them.
  */
 export async function GET(req: NextRequest) {
   const auth = await verifyAuth(req);
   if (!auth) return unauthorizedResponse();
 
   try {
+    const url = new URL(req.url);
+    const includeArchived = url.searchParams.get("archived") === "true";
     const tasks = await db.task.findMany({
-      where: { userId: auth.userId },
-      orderBy: [{ done: "asc" }, { createdAt: "desc" }],
+      where: includeArchived
+        ? { userId: auth.userId }
+        : { userId: auth.userId, archived: false },
+      orderBy: [{ order: "asc" }, { done: "asc" }, { createdAt: "desc" }],
     });
     return Response.json({ tasks: tasks.map(serialize) }, { status: 200 });
   } catch (err) {
@@ -108,6 +119,17 @@ export async function POST(req: NextRequest) {
         .slice(0, 8); // cap at 8 tags
     }
 
+    // parentId: if provided, verify the parent belongs to the same user.
+    let parentId: string | null = null;
+    if (typeof body.parentId === "string" && body.parentId) {
+      const parent = await db.task.findUnique({
+        where: { id: body.parentId },
+      });
+      if (parent && parent.userId === auth.userId && !parent.parentId) {
+        parentId = body.parentId;
+      }
+    }
+
     const task = await db.task.create({
       data: {
         title,
@@ -116,6 +138,7 @@ export async function POST(req: NextRequest) {
         priority,
         done,
         tags: JSON.stringify(tags),
+        parentId,
         userId: auth.userId,
       },
     });

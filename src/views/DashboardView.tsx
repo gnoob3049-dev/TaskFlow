@@ -13,6 +13,8 @@ import {
   Check,
   Trash2,
   BarChart3,
+  Archive,
+  RotateCcw,
 } from "lucide-react";
 import {
   BrutalBackground,
@@ -44,7 +46,9 @@ import { useTasks } from "@/hooks/use-tasks";
 import { CheckSquare, Square, X } from "lucide-react";
 import { useKeyboardShortcuts } from "@/hooks/use-keyboard-shortcuts";
 import { downloadTasksCsv } from "@/lib/csv";
+import { taskApi } from "@/lib/api";
 import { useToast } from "@/hooks/use-toast";
+import { cn } from "@/lib/utils";
 import type { Priority, Task } from "@/lib/types";
 
 const priorityRank: Record<Priority, number> = { High: 0, Medium: 1, Low: 2 };
@@ -63,6 +67,9 @@ export function DashboardView() {
     clearCompleted,
     bulkSetDone,
     bulkDelete,
+    archiveTask,
+    restoreTask,
+    createSubtask,
   } = useTasks(true);
   const { toast } = useToast();
 
@@ -82,11 +89,47 @@ export function DashboardView() {
   const [detailTaskId, setDetailTaskId] = useState<string | null>(null);
   const [detailOpen, setDetailOpen] = useState(false);
   const [statsOpen, setStatsOpen] = useState(false);
+  const [showArchived, setShowArchived] = useState(false);
+  const [archivedTasks, setArchivedTasks] = useState<Task[]>([]);
+  const [archivedLoading, setArchivedLoading] = useState(false);
+
+  // Fetch archived tasks when the archive view is opened.
+  useEffect(() => {
+    if (!showArchived) return;
+    let cancelled = false;
+    setArchivedLoading(true);
+    taskApi
+      .list(true)
+      .then((data) => {
+        if (!cancelled) {
+          setArchivedTasks(data.filter((t) => t.archived && !t.parentId));
+        }
+      })
+      .catch(() => {})
+      .finally(() => {
+        if (!cancelled) setArchivedLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [showArchived]);
 
   // Keep the detail drawer's task in sync with the latest data.
   const detailTask = useMemo(
     () => (detailTaskId ? tasks.find((t) => t.id === detailTaskId) ?? null : null),
     [detailTaskId, tasks]
+  );
+
+  // Subtasks for the currently-open detail drawer.
+  const detailSubtasks = useMemo(
+    () => (detailTaskId ? tasks.filter((t) => t.parentId === detailTaskId) : []),
+    [detailTaskId, tasks]
+  );
+
+  // Top-level tasks only (exclude subtasks) for the main board.
+  const topLevelTasks = useMemo(
+    () => tasks.filter((t) => !t.parentId),
+    [tasks]
   );
 
   const searchRef = useRef<HTMLInputElement>(null);
@@ -96,18 +139,18 @@ export function DashboardView() {
   }, []);
 
   const stats = useMemo(() => {
-    const total = tasks.length;
-    const completed = tasks.filter((t) => t.done).length;
+    const total = topLevelTasks.length;
+    const completed = topLevelTasks.filter((t) => t.done).length;
     const active = total - completed;
-    const overdue = tasks.filter(
+    const overdue = topLevelTasks.filter(
       (t) => !t.done && t.dueDate && new Date(t.dueDate).getTime() < Date.now()
     ).length;
     return { total, active, completed, overdue };
-  }, [tasks]);
+  }, [topLevelTasks]);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
-    const list = tasks
+    const list = topLevelTasks
       .filter((t) => {
         if (status === "active") return !t.done;
         if (status === "completed") return t.done;
@@ -147,7 +190,7 @@ export function DashboardView() {
       }
     };
     return list.sort(sorter);
-  }, [tasks, status, priority, query, sort, activeTag]);
+  }, [topLevelTasks, status, priority, query, sort, activeTag]);
 
   const openCreate = () => {
     setEditing(null);
@@ -163,6 +206,17 @@ export function DashboardView() {
   };
   const handleTagClick = (tag: string) => {
     setActiveTag((prev) => (prev === tag ? null : tag));
+  };
+
+  const handleRestore = async (id: string) => {
+    await restoreTask(id);
+    setArchivedTasks((prev) => prev.filter((t) => t.id !== id));
+    // Reload the board to include the restored task.
+    await refresh();
+  };
+  const handleArchiveDelete = async (id: string) => {
+    await deleteTask(id);
+    setArchivedTasks((prev) => prev.filter((t) => t.id !== id));
   };
 
   const handleSubmit = async (input: {
@@ -381,6 +435,15 @@ export function DashboardView() {
             </BrutalButton>
             <BrutalButton
               size="sm"
+              variant={showArchived ? "ink" : "default"}
+              onClick={() => setShowArchived((s) => !s)}
+              aria-pressed={showArchived}
+            >
+              <Archive className="size-3.5" />
+              <span className="hidden sm:inline">{showArchived ? "Board" : "Archive"}</span>
+            </BrutalButton>
+            <BrutalButton
+              size="sm"
               onClick={() => setClearing(true)}
               disabled={!hasCompleted}
             >
@@ -394,19 +457,24 @@ export function DashboardView() {
           </div>
         </div>
 
-        {/* Summary cards */}
-        <SummaryCards
-          total={stats.total}
-          active={stats.active}
-          completed={stats.completed}
-          overdue={stats.overdue}
-          tasks={tasks}
-        />
+        {/* Summary cards (hidden in archive view) */}
+        {!showArchived && (
+          <>
+            <SummaryCards
+              total={stats.total}
+              active={stats.active}
+              completed={stats.completed}
+              overdue={stats.overdue}
+              tasks={topLevelTasks}
+            />
 
-        <BrutalDivider className="my-6" />
+            <BrutalDivider className="my-6" />
+          </>
+        )}
 
-        {/* Search + filters + sort */}
-        <BrutalCard className="mb-5 p-3 sm:p-4">
+        {/* Search + filters + sort (hidden in archive view) */}
+        {!showArchived && (
+          <BrutalCard className="mb-5 p-3 sm:p-4">
           <div className="mb-4">
             <div className="flex items-center gap-2 border-2 border-border bg-card px-3 shadow-brutal-xs">
               <Search className="size-4 shrink-0 text-muted-foreground" />
@@ -441,6 +509,7 @@ export function DashboardView() {
             <SortBar value={sort} onChange={setSort} />
           </div>
         </BrutalCard>
+        )}
 
         {/* Select-all bar (only in select mode with tasks) */}
         {selectMode && filtered.length > 0 && (
@@ -479,9 +548,73 @@ export function DashboardView() {
           </div>
         )}
 
-        {/* Task list */}
+        {/* Task list / Archived list */}
         <section aria-label="Task list">
-          {loading && tasks.length === 0 ? (
+          {showArchived ? (
+            /* Archived view */
+            archivedLoading ? (
+              <LoadingRows />
+            ) : archivedTasks.length === 0 ? (
+              <BrutalCard className="flex flex-col items-center justify-center gap-4 p-10 text-center">
+                <Archive className="size-10 text-muted-foreground" />
+                <h3 className="font-display text-2xl uppercase tracking-tight">
+                  Archive Is Empty
+                </h3>
+                <p className="max-w-sm text-sm font-medium text-muted-foreground">
+                  Archived tasks will appear here. Archive a task to clean up
+                  your board without deleting it permanently.
+                </p>
+              </BrutalCard>
+            ) : (
+              <div className="flex flex-col gap-4">
+                {archivedTasks.map((task) => (
+                  <BrutalCard
+                    key={task.id}
+                    className="flex items-center gap-3 p-3 sm:items-center sm:gap-4 sm:p-4"
+                  >
+                    <div className="min-w-0 flex-1">
+                      <span
+                        className={cn(
+                          "font-display text-base uppercase tracking-tight sm:text-lg",
+                          task.done
+                            ? "text-muted-foreground line-through"
+                            : "text-foreground"
+                        )}
+                      >
+                        {task.title}
+                      </span>
+                      {task.tags.length > 0 && (
+                        <div className="mt-1.5 flex flex-wrap gap-1.5">
+                          {task.tags.map((tag) => (
+                            <span key={tag} className="brutal-tag bg-muted text-muted-foreground">
+                              #{tag}
+                            </span>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                    <div className="flex shrink-0 items-center gap-2">
+                      <BrutalButton
+                        size="sm"
+                        variant="primary"
+                        onClick={() => handleRestore(task.id)}
+                      >
+                        <RotateCcw className="size-3.5" />
+                        <span className="hidden sm:inline">Restore</span>
+                      </BrutalButton>
+                      <BrutalButton
+                        size="sm"
+                        variant="danger"
+                        onClick={() => handleArchiveDelete(task.id)}
+                      >
+                        <Trash2 className="size-3.5" />
+                      </BrutalButton>
+                    </div>
+                  </BrutalCard>
+                ))}
+              </div>
+            )
+          ) : loading && tasks.length === 0 ? (
             <LoadingRows />
           ) : filtered.length === 0 ? (
             <EmptyState onCreate={openCreate} hasTasks={tasks.length > 0} />
@@ -496,6 +629,7 @@ export function DashboardView() {
                     onEdit={() => openEdit(task)}
                     onDelete={() => setDeleting(task)}
                     onDuplicate={() => duplicateTask(task)}
+                    onArchive={() => archiveTask(task.id)}
                     selectMode={selectMode}
                     selected={selectedIds.has(task.id)}
                     onSelectToggle={() => toggleSelect(task.id)}
@@ -561,7 +695,7 @@ export function DashboardView() {
       <CommandPalette
         open={paletteOpen}
         onOpenChange={setPaletteOpen}
-        tasks={tasks}
+        tasks={topLevelTasks}
         actions={commandActions}
         onToggleTask={toggleDone}
         onEditTask={openEdit}
@@ -571,23 +705,33 @@ export function DashboardView() {
 
       <TaskDetailDrawer
         task={detailTask}
+        subtasks={detailSubtasks}
         open={detailOpen}
         onOpenChange={setDetailOpen}
         onUpdate={updateTask}
         onToggle={toggleDone}
         onDelete={(t) => {
-          setDetailOpen(false);
-          setDeleting(t);
+          if (t.parentId) {
+            deleteTask(t.id);
+          } else {
+            setDetailOpen(false);
+            setDeleting(t);
+          }
         }}
         onDuplicate={(t) => {
           setDetailOpen(false);
           duplicateTask(t);
         }}
+        onArchive={(t) => {
+          setDetailOpen(false);
+          archiveTask(t.id);
+        }}
+        onCreateSubtask={createSubtask}
         onTagClick={handleTagClick}
       />
 
       <StatsView
-        tasks={tasks}
+        tasks={topLevelTasks}
         open={statsOpen}
         onClose={() => setStatsOpen(false)}
       />
