@@ -791,3 +791,59 @@ Goal: Fix all identified layout issues — text touching borders, cramped button
 ## Unresolved issues or risks
 - None. All identified layout issues fixed and verified.
 - The VLM noted very minor remaining observations (e.g., "Clear Done" button appearing slightly smaller) but these are within normal variation for the brutalist design system and don't constitute actual layout bugs.
+
+---
+Task ID: 19 (Deep Dive — Root Cause: max-w-* utilities not generated)
+Agent: Z.ai Code (main)
+Task: Deep dive to find and fix the persistent layout problem (boxes stretching too wide, content not centered).
+
+## Root Cause Analysis
+The user's screenshot (1699x456px) showed dashboard boxes stretching to nearly full viewport width instead of being constrained to 1152px and centered. My previous `overflow-x: hidden` fix did NOT solve this because the issue was NOT about overflow — it was about the `max-w-6xl` CSS utility class not being generated at all.
+
+**Pixel-level analysis of the user's screenshot revealed:**
+- Content (black borders) spanned from x=0 to x=1633 (1633px) in a 1699px image
+- The content was NOT centered (started at the left edge)
+- This indicated `max-w-6xl` (which should constrain to 1152px and center) was not working
+
+**CSS verification confirmed:**
+- The generated CSS contained ZERO `max-width` declarations (0 matches for `max-width` in the entire stylesheet)
+- `max-w-6xl`, `max-w-5xl`, `max-w-md`, `max-w-sm`, `max-w-full` — NONE of these utilities were being generated
+- This meant every `max-w-*` class used in the HTML was silently ignored by the browser
+
+**Why this happened:**
+In Tailwind CSS v4 with `@theme inline`, the `maxWidth` namespace (`--max-w-*`) was not being included from the default theme. The `@theme inline` block in `globals.css` defined custom color, font, and radius variables but did NOT include any `--max-w-*` variables. Without these theme variables, Tailwind v4 did not generate the corresponding `max-w-*` utility classes.
+
+## The Fix
+Added all standard `--max-w-*` variables to the `@theme inline` block in `globals.css`:
+
+```css
+--max-w-xs: 20rem;
+--max-w-sm: 24rem;
+--max-w-md: 28rem;
+--max-w-lg: 32rem;
+--max-w-xl: 36rem;
+--max-w-2xl: 42rem;
+--max-w-3xl: 48rem;
+--max-w-4xl: 56rem;
+--max-w-5xl: 64rem;
+--max-w-6xl: 72rem;
+--max-w-7xl: 80rem;
+--max-w-full: 100%;
+```
+
+## Verification
+- CSS now contains 24 `max-width` declarations (was 0 before)
+- `72rem` (max-w-6xl) is present in the CSS
+- At 1699px viewport: main element is 1152px wide, centered (left=274px, right=1426px)
+- At 1280px: main is 1152px, centered (left=64px, right=1216px)
+- At 1024px and below: main uses full width (below the 1152px max)
+- No horizontal scroll at any tested width (390, 768, 1024, 1280, 1440, 1699px)
+- VLM confirmed: "content is properly centered and constrained, boxes have reasonable widths, the problem is fixed"
+- Lint: 0 errors / 0 warnings
+
+## Impact
+This fix resolves ALL layout width issues across every page:
+- Dashboard: main content constrained to 1152px, centered
+- Landing page: hero content constrained to max-w-5xl
+- Login/Register: form constrained to max-w-md
+- All `max-w-*` utilities now work correctly throughout the app
