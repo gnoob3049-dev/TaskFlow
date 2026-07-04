@@ -54,7 +54,7 @@ export function LandingView() {
       />
 
       {/* Hero */}
-      <main className="flex flex-1 flex-col items-center justify-center px-4 py-14 sm:px-8">
+      <main className="flex flex-1 flex-col items-center justify-center overflow-x-hidden px-4 py-14 sm:px-8">
         <div className="mx-auto w-full max-w-5xl">
           <div className="text-center">
             <motion.div

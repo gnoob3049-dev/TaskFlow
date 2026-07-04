@@ -14,7 +14,7 @@ export function BrutalBackground({
   className?: string;
 }) {
   return (
-    <div className={cn("brutal-bg min-h-screen w-full", className)}>
+    <div className={cn("brutal-bg min-h-screen w-full overflow-x-hidden", className)}>
       {children}
     </div>
   );
